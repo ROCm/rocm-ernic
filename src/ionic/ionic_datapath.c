@@ -569,8 +569,9 @@ static void sq_stall_clear(struct ionic_datapath *dp, struct ionic_qp_ring *q)
 }
 
 /*
- * Stops @q's send queue on a WQE for another node until the mesh has room to
- * queue it; the stalled-queue retry in ionic_datapath_poll() tries it again.
+ * Stops @q's send queue on a WQE for another node until there is room for it
+ * (see remote_post()); the stalled-queue retry in ionic_datapath_poll() tries
+ * it again.
  */
 static void sq_busy_set(struct ionic_datapath *dp, struct ionic_qp_ring *q)
 {
@@ -2558,7 +2559,7 @@ void ionic_dp_wire_hdr_get(struct ionic_wire_hdr *h, const uint8_t *wire)
 /* What remote_post() did with a work request */
 enum dp_post {
     DP_POST_SENT,        /* queued for the peer; its answer completes it */
-    DP_POST_BUSY,        /* no room for it, or its reply, yet: try it again */
+    DP_POST_BUSY,        /* no room yet, here or at the peer: try it again */
     DP_POST_SEND_FAILED, /* the mesh refused it: no connection to the peer */
     DP_POST_FAILED,      /* refused here, before the mesh saw it */
 };
@@ -2573,7 +2574,8 @@ enum dp_post {
  * back busy, which stops the send queue the way a NIC out of transmit
  * credits does, until the peer has read what is queued.  So does one whose
  * reply the peer might have no room to queue, until earlier replies have
- * come back (ERNIC_MESH_REPLY_BUDGET).  A peer that has stopped reading has
+ * come back (ERNIC_MESH_REPLY_BUDGET), and one that finds every slot of the
+ * pending table taken (MAX_PENDING).  A peer that has stopped reading has
  * its connection shut down by the send that times out on it, and the request
  * then fails.
  */
@@ -2602,11 +2604,15 @@ static enum dp_post remote_post(struct ionic_datapath *dp,
     enum dp_post result = DP_POST_FAILED;
     int rc;
 
+    /*
+     * A full table is the device out of requests it can have outstanding,
+     * which stops the send queue like any other lack of room.  Every entry
+     * leaves when it is answered, flushed, or past PENDING_MS, so one frees
+     * up.  Not logged: the stalled queue asks again on every pass.
+     */
     struct dp_pending *p = pending_alloc(dp);
     if (!p) {
-        vfu_log(dp->vfu_ctx, LOG_WARNING,
-                "ionic_datapath: QP %u pending table full", qp_id);
-        return DP_POST_FAILED;
+        return DP_POST_BUSY;
     }
 
     p->qp_id = qp_id;

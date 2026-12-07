@@ -41,7 +41,11 @@
  * LIF identity promises the guest, so every id it may use indexes them.
  */
 
-/* In-flight work requests waiting for a peer instance to answer. */
+/*
+ * In-flight work requests waiting for a peer instance to answer, for the
+ * whole device.  A send queue whose request finds them all taken waits for
+ * one, as it does for room in the mesh.
+ */
 #define MAX_PENDING 1024
 #define PENDING_MS  30000
 

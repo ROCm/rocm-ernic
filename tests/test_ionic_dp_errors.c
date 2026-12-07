@@ -272,6 +272,7 @@ struct PVRDMADev {
 };
 static struct PVRDMADev g_mesh;
 static uint32_t g_local_node = UINT32_MAX;
+static uint32_t g_gid_node = UINT32_MAX; /* the node owning every GID */
 static ernic_mesh_recv_fn g_recv_fn;
 /* Handed back to g_recv_fn, which takes it non-const.
  * NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables) */
@@ -287,7 +288,7 @@ uint32_t ernic_mesh_node_from_gid(pvrdma_handle_t handle,
 {
     (void)handle;
     (void)dest_gid_16bytes;
-    return UINT32_MAX;
+    return g_gid_node;
 }
 bool ernic_mesh_has_room(pvrdma_handle_t handle, uint32_t dst_node, size_t len)
 {
@@ -547,6 +548,7 @@ static const char *const counter_name[IONIC_DP_RDMA_COUNT] = {
 #define QP_ABSENT  500U
 #define QP_RC      2 /* IB_QPT_RC: the one type that waits out an RNR */
 #define QP_UC      3 /* IB_QPT_UC */
+#define QP_UD      4 /* IB_QPT_UD */
 #define LOCAL_NODE 0U
 #define PEER_NODE  1U
 #define CQ_GPA     0x0000U
@@ -670,6 +672,7 @@ static struct ionic_datapath *setup(void)
     g_now_ms = T0;
     g_db_send = 0;
     g_local_node = UINT32_MAX;
+    g_gid_node = UINT32_MAX;
     g_recv_fn = NULL;
     g_recv_opaque = NULL;
     dp->now_ms = fake_now_ms;
@@ -3228,6 +3231,181 @@ static void check_reply_budget(void)
     }
 }
 
+/* Whether any completion on CQ_ID is in error */
+static bool cq_has_error(const struct ionic_datapath *dp)
+{
+    for (uint32_t i = 0; i < dp->cq[CQ_ID].prod; i++) {
+        const uint8_t *c = g_mem + CQ_GPA + ((size_t)i << CQE_STRIDE);
+
+        if (ernic_get_be32(c + CQE_QTF_OFF) & CQE_ERROR_BIT) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+ * The pending table holds MAX_PENDING requests for the whole device.  A
+ * request that finds it full waits on its send queue, as one the mesh has no
+ * room for does, rather than completing in error, and is sent once an entry
+ * is answered, flushed or given up on.  A datagram waits too, rather than
+ * being dropped.
+ *
+ * QP_C's requests to node 2 take the rest of the table.  Their replies are
+ * bare ACKs to another node, so they leave node 1's reply budget alone, and
+ * they complete nothing.
+ */
+enum pt_scenario {
+    PT_LAST,     /* a READ takes the last free entry */
+    PT_FULL,     /* and a WRITE behind it */
+    PT_ANSWERED, /* and the READ answered */
+    PT_DEADLINE, /* and every entry unanswered at PENDING_MS */
+    PT_EXPIRED,  /* and just past it */
+    PT_FLUSHED,  /* QP_C flushed, its entries with it */
+    PT_UD,       /* a UD datagram with the table full, then QP_C flushed */
+};
+
+#define PT_AH 1U
+
+/* Fill all but @free_slots entries of the table with QP_C's requests */
+static void pt_fill(struct ionic_datapath *dp, int free_slots)
+{
+    for (int i = 0; i < MAX_PENDING - free_slots; i++) {
+        struct dp_pending *p = &dp->pending[i];
+
+        memset(p, 0, sizeof(*p));
+        p->valid = true;
+        p->req_id = ++dp->next_req_id;
+        p->qp_id = QP_C;
+        p->deadline_ms = T0 + PENDING_MS;
+        p->dest_node = OTHER_NODE;
+        p->reply_bytes = WIRE_HDR;
+    }
+}
+
+/* QP_A, made a UD QP, sends a datagram to QP_B on node 1 */
+static const char *pt_ud(struct ionic_datapath *dp)
+{
+    static const uint8_t gid[ERNIC_GID_LEN] = {0xfe, 0x80};
+    struct wqe w = SEND64;
+
+    pt_fill(dp, 0);
+    register_qp_as(dp, QP_A, CQ_ID, QP_UD);
+    ionic_datapath_register_ah(dp, PT_AH, gid, NULL, NULL);
+    g_gid_node = PEER_NODE;
+    /* Where a UD WQE has its AH and destination QP */
+    w.rva = (uint64_t)PT_AH << 32 | QP_B;
+    post_send(dp, QP_A, &w);
+    poll_at(dp, T0 + 1);
+    if (g_nwire != 0 || !dp->qp[QP_A].sq_busy || dp->cq[CQ_ID].prod != 0) {
+        return "the datagram didn't wait";
+    }
+
+    ionic_datapath_flush_qp(dp, QP_C);
+    poll_at(dp, T0 + 2);
+    if (g_nwire != 1 || dp->qp[QP_A].sq_busy) {
+        return "the datagram wasn't sent";
+    }
+    return dp->cq[CQ_ID].prod == 1 && !cq_has_error(dp)
+               ? NULL
+               : "the datagram didn't complete as sent";
+}
+
+static const char *pt_run(struct ionic_datapath *dp, enum pt_scenario scenario)
+{
+    remote(dp, QP_B);
+    if (scenario == PT_UD) {
+        return pt_ud(dp);
+    }
+
+    pt_fill(dp, 1);
+    post_send(dp, QP_A, &READ_OK);
+    if (g_nwire != 1 || dp->qp[QP_A].sq_busy) {
+        return "the READ wasn't sent";
+    }
+    if (scenario == PT_LAST) {
+        return NULL;
+    }
+
+    post_send(dp, QP_A, &WRITE_OK);
+    poll_at(dp, T0 + 1);
+    if (g_nwire != 1 || !dp->qp[QP_A].sq_busy || dp->cq[CQ_ID].prod != 0) {
+        return "the WRITE didn't wait";
+    }
+
+    switch (scenario) {
+    case PT_ANSWERED:
+        rb_answer(dp, 0);
+        return rb_write_sent(1) ? NULL
+                                : "the WRITE wasn't sent in the pass that "
+                                  "applied the READ's answer";
+    case PT_DEADLINE:
+        poll_at(dp, T0 + PENDING_MS);
+        poll_at(dp, T0 + PENDING_MS);
+        return g_nwire == 1 && dp->cq[CQ_ID].prod == 0
+                   ? NULL
+                   : "the WRITE was sent or completed";
+    case PT_EXPIRED:
+        poll_at(dp, T0 + PENDING_MS + 1);
+        poll_at(dp, T0 + PENDING_MS + 1);
+        return rb_write_sent(1) ? NULL : "the WRITE wasn't sent";
+    case PT_FLUSHED:
+        ionic_datapath_flush_qp(dp, QP_C);
+        poll_at(dp, T0 + 2);
+        return rb_write_sent(1) ? NULL : "the WRITE wasn't sent";
+    case PT_LAST: /* returned above */
+    case PT_UD:
+    case PT_FULL:
+    default:
+        poll_at(dp, T0 + 2);
+        return g_nwire == 1 && dp->cq[CQ_ID].prod == 0
+                   ? NULL
+                   : "the WRITE was sent or completed on a later pass";
+    }
+}
+
+static void check_pending_table(void)
+{
+    static const struct {
+        const char *category;
+        const char *description;
+        const char *expected;
+        enum pt_scenario scenario;
+    } rows[] = {
+        {"boundary", "a READ with one entry of the pending table free",
+         "it is sent", PT_LAST},
+        {"positive", "a WRITE behind it, with the table full",
+         "it waits, on every pass, and doesn't complete", PT_FULL},
+        {"positive", "the READ answered",
+         "the WRITE is sent in the pass that applies the answer", PT_ANSWERED},
+        {"boundary", "every entry still unanswered at PENDING_MS",
+         "the WRITE still waits", PT_DEADLINE},
+        {"positive", "every entry given up on just past PENDING_MS",
+         "the WRITE is sent", PT_EXPIRED},
+        {"positive", "the QP holding the other entries flushed",
+         "the WRITE is sent", PT_FLUSHED},
+        {"positive",
+         "a UD datagram to another node with the table full, then the QP "
+         "holding it flushed",
+         "it waits, rather than being dropped, then is sent and completes",
+         PT_UD},
+    };
+
+    for (size_t row = 0; row < sizeof(rows) / sizeof(rows[0]); row++) {
+        struct ionic_datapath *dp = setup();
+        const char *why = dp ? pt_run(dp, rows[row].scenario)
+                             : "could not create a data path";
+
+        ionic_datapath_destroy(dp);
+        printf("%s %s: %s; expected: %s\n", why ? "FAIL" : "ok  ",
+               rows[row].category, rows[row].description, rows[row].expected);
+        if (why) {
+            printf("     %s\n", why);
+            failures++;
+        }
+    }
+}
+
 /*
  * A send WQE the device can't read completes in error, named by its slot,
  * and the QP is flushed, but only once the requests posted before it have
@@ -3534,19 +3712,6 @@ enum cmb_scenario {
     CMB_RQ_AT_MAX, /* at UINT64_MAX */
     CMB_RQ_NO_CMB, /* at 0, with no CMB on the data path */
 };
-
-/* Whether any completion on CQ_ID is in error */
-static bool cq_has_error(const struct ionic_datapath *dp)
-{
-    for (uint32_t i = 0; i < dp->cq[CQ_ID].prod; i++) {
-        const uint8_t *c = g_mem + CQ_GPA + ((size_t)i << CQE_STRIDE);
-
-        if (ernic_get_be32(c + CQE_QTF_OFF) & CQE_ERROR_BIT) {
-            return true;
-        }
-    }
-    return false;
-}
 
 /* QP_A's SQ in the CMB at @off: a WRITE posted there, or, if the WQE
  * would be outside the CMB, just its doorbell */
@@ -4016,6 +4181,7 @@ int main(void)
     check_mesh_recv_room();
     check_reset_racing_recv();
     check_reply_budget();
+    check_pending_table();
     check_unreadable_wqe();
     check_cmb_bounds();
     check_cmb_cleared_on_destroy();
