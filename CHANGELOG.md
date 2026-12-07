@@ -4,6 +4,17 @@
 
 ### Fixed
 
+* **Heavy RDMA traffic to another node no longer fails work requests.**
+  The device tracks at most 1024 requests to other nodes at once. When all
+  were outstanding, the next one completed with a remote access error,
+  which ends the connection for most consumers. Under ordinary NVMe-oF
+  load (1 MiB writes at queue depth 32, or buffered writes to a
+  filesystem), the target's guest dropped its controller, and the host
+  timed out every command in flight and reconnected, every 40 seconds or
+  so. The request now waits on its send queue until one of the others is
+  answered, as it already did when the connection had no room for it. A
+  UD datagram to another node waits the same way, where it was dropped
+  before, though it still completed successfully.
 * **`ernicctl vm-launch` works again.** It started guests with
   qemu-minimal's `run-vm` script, which qemu-minimal has since removed, so
   it failed with `run-vm not found`. It now boots them with
