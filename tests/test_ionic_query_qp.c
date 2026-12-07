@@ -165,9 +165,11 @@ int ernic_rm_query_qp(pvrdma_handle_t handle, uint32_t qpn, uint8_t *state,
     return 0;
 }
 
-/* What the resource manager's MODIFY_QP returns, and was given. */
+/* What the resource manager's MODIFY_QP returns, was given, and how often
+ * it was called. */
 static int g_modify_rc;
 static uint32_t g_modified_qkey_dest_qpn;
+static uint32_t g_modify_calls;
 
 int ernic_rm_modify_qp(pvrdma_handle_t handle, uint32_t qpn,
                        const struct ernic_rm_qp_attr *attr)
@@ -175,6 +177,7 @@ int ernic_rm_modify_qp(pvrdma_handle_t handle, uint32_t qpn,
     (void)handle;
     (void)qpn;
     g_modified_qkey_dest_qpn = attr->qkey_dest_qpn;
+    g_modify_calls++;
     return g_modify_rc;
 }
 
@@ -369,6 +372,17 @@ void ionic_datapath_unregister_mr(struct ionic_datapath *dp, uint32_t lkey)
 static uint32_t g_set_qkey_calls;
 static uint32_t g_set_dest_calls;
 static uint32_t g_set_dest_qp_id;
+static uint32_t g_set_rnr_retry_calls;
+static uint8_t g_set_rnr_retry;
+
+void ionic_datapath_set_rnr_retry(struct ionic_datapath *dp, uint32_t qp_id,
+                                  uint8_t rnr_retry)
+{
+    (void)dp;
+    (void)qp_id;
+    g_set_rnr_retry_calls++;
+    g_set_rnr_retry = rnr_retry;
+}
 
 void ionic_datapath_set_qkey(struct ionic_datapath *dp, uint32_t qp_id,
                              uint32_t qkey)
@@ -509,9 +523,12 @@ static void ctx_reset(void)
     g_node_from_gid = 0;
     g_modify_rc = 0;
     g_modified_qkey_dest_qpn = 0;
+    g_modify_calls = 0;
     g_set_qkey_calls = 0;
     g_set_dest_calls = 0;
     g_set_dest_qp_id = 0;
+    g_set_rnr_retry_calls = 0;
+    g_set_rnr_retry = 0;
 }
 
 /* The 34-byte ionic_admin_query_qp body the driver posts. */
@@ -719,6 +736,153 @@ static void test_failed_modify_changes_nothing(void)
     check("qkey-modify-to-datapath", g_set_qkey_calls == 1);
 }
 
+/* MODIFY_QP's attr_mask bits for the four retry attributes */
+#define MASK_TIMEOUT       (1U << 9)
+#define MASK_RETRY_CNT     (1U << 10)
+#define MASK_RNR_RETRY     (1U << 11)
+#define MASK_MIN_RNR_TIMER (1U << 15)
+#define MASK_RETRIES \
+    (MASK_TIMEOUT | MASK_RETRY_CNT | MASK_RNR_RETRY | MASK_MIN_RNR_TIMER)
+
+/* The four as QUERY_QP reports them */
+struct retries {
+    uint8_t retry_cnt;
+    uint8_t rnr_retry;
+    uint8_t rnr_timer;
+    uint8_t timeout;
+};
+
+/*
+ * QUERY_QP's retry attributes for QP_ID: the counts from the rq buffer's
+ * retry_rnrtry, the retry count in the low nibble and the RNR retry count in
+ * the high, as the driver unpacks them, and the RNR timer and retry timeout
+ * from the first two bytes of the sq buffer.
+ */
+static bool queried_retries(struct retries *r)
+{
+    uint8_t body[34];
+
+    build_body(body, QP_ID, SQ_GPA, RQ_GPA);
+    if (ionic_adminq_dispatch_wqe(&g_ctx, IONIC_V1_ADMIN_QUERY_QP, body,
+                                  sizeof(body)) != 0) {
+        return false;
+    }
+    r->retry_cnt = g_mem[RQ_GPA + 1] & 0x0fU;
+    r->rnr_retry = (uint8_t)(g_mem[RQ_GPA + 1] >> 4);
+    r->rnr_timer = g_mem[SQ_GPA];
+    r->timeout = g_mem[SQ_GPA + 1];
+    return true;
+}
+
+static bool retries_are(uint8_t retry_cnt, uint8_t rnr_retry, uint8_t rnr_timer,
+                        uint8_t timeout)
+{
+    struct retries r;
+
+    return queried_retries(&r) && r.retry_cnt == retry_cnt &&
+           r.rnr_retry == rnr_retry && r.rnr_timer == rnr_timer &&
+           r.timeout == timeout;
+}
+
+/*
+ * A MODIFY_QP for QP_ID with @attr_mask and the driver's encoding of the
+ * retries: the retry count in the low nibble of byte 25 and the RNR retry
+ * count in the high, the RNR timer in byte 26 and the timeout in 27.
+ */
+static uint8_t modify_retries(uint32_t attr_mask, uint8_t retry_cnt,
+                              uint8_t rnr_retry, uint8_t rnr_timer,
+                              uint8_t timeout)
+{
+    uint8_t body[60];
+
+    memset(body, 0, sizeof(body));
+    ernic_put_be32(body + 0, attr_mask);
+    body[25] = (uint8_t)(retry_cnt | rnr_retry << 4);
+    body[26] = rnr_timer;
+    body[27] = timeout;
+    body[39] = 3; /* RTS */
+    ernic_put_le32(body + 56, QP_ID | (1U << 24));
+    return ionic_adminq_dispatch_wqe(&g_ctx, IONIC_V1_ADMIN_MODIFY_QP, body,
+                                     sizeof(body));
+}
+
+/*
+ * The retry and RNR retry counts, the RNR timer and the retry timeout
+ * MODIFY_QP sets are what QUERY_QP reports, each only once its mask bit has
+ * set it, and the RNR retry count reaches the data path, which waits for a
+ * receive without limit at 7.  QUERY_QP used to report 7 for both counts,
+ * whatever was set.  A value out of range fails the command and changes
+ * nothing, but only under its mask bit: the driver fills the fields in
+ * whatever the mask says.
+ */
+static void test_retries_round_trip(void)
+{
+    ctx_reset();
+    check("retries-unset-are-0", retries_are(0, 0, 0, 0));
+
+    ctx_reset();
+    check("retries-modify-accepted",
+          modify_retries(MASK_RETRIES, 6, 7, 12, 14) == 0);
+    check("retries-reported", retries_are(6, 7, 12, 14));
+    check("rnr-retry-to-datapath",
+          g_set_rnr_retry_calls == 1 && g_set_rnr_retry == 7);
+
+    /* Each only under its own bit */
+    ctx_reset();
+    check("rnr-retry-alone-accepted",
+          modify_retries(MASK_RNR_RETRY, 5, 3, 9, 10) == 0);
+    check("rnr-retry-alone-reported", retries_are(0, 3, 0, 0));
+    ctx_reset();
+    check("no-retry-bits-accepted", modify_retries(0, 6, 7, 12, 14) == 0);
+    check("no-retry-bits-nothing-set",
+          retries_are(0, 0, 0, 0) && g_set_rnr_retry_calls == 0);
+
+    /* A later MODIFY_QP without the bits leaves them alone */
+    ctx_reset();
+    (void)modify_retries(MASK_RETRIES, 6, 7, 12, 14);
+    (void)modify_retries(0, 1, 1, 1, 1);
+    check("retries-kept", retries_are(6, 7, 12, 14));
+
+    /* Out of range: a count past 7, a timer or timeout past 31 */
+    static const struct {
+        const char *name;
+        uint32_t mask;
+        struct retries r;
+    } bad[] = {
+        {"retry-cnt-8-rejected", MASK_RETRY_CNT, {8, 0, 0, 0}},
+        {"rnr-retry-8-rejected", MASK_RNR_RETRY, {0, 8, 0, 0}},
+        {"rnr-timer-32-rejected", MASK_MIN_RNR_TIMER, {0, 0, 32, 0}},
+        {"timeout-32-rejected", MASK_TIMEOUT, {0, 0, 0, 32}},
+    };
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        ctx_reset();
+        check(bad[i].name,
+              modify_retries(bad[i].mask | MASK_RNR_RETRY, bad[i].r.retry_cnt,
+                             bad[i].r.rnr_retry == 0 ? 7 : bad[i].r.rnr_retry,
+                             bad[i].r.rnr_timer,
+                             bad[i].r.timeout) == IONIC_RC_EINVAL &&
+                  g_modify_calls == 0 && g_set_rnr_retry_calls == 0 &&
+                  retries_are(0, 0, 0, 0));
+    }
+    ctx_reset();
+    check("out-of-range-without-bit-accepted",
+          modify_retries(MASK_RNR_RETRY, 0, 7, 32, 32) == 0 &&
+              retries_are(0, 7, 0, 0));
+    ctx_reset();
+    check("timer-and-timeout-31-accepted",
+          modify_retries(MASK_RETRIES, 7, 7, 31, 31) == 0 &&
+              retries_are(7, 7, 31, 31));
+
+    /* One the resource manager fails changes none of them */
+    ctx_reset();
+    g_modify_rc = -5;
+    check("failed-retries-modify-fails",
+          modify_retries(MASK_RETRIES, 6, 7, 12, 14) != 0);
+    g_modify_rc = 0;
+    check("failed-retries-modify-nothing-set",
+          retries_are(0, 0, 0, 0) && g_set_rnr_retry_calls == 0);
+}
+
 /*
  * The two PSNs land in different buffers and in the opposite one to the
  * name a reader expects: the receive PSN is the last field of the sq
@@ -862,6 +1026,7 @@ int main(void)
     test_dest_is_the_drivers();
     test_failed_modify_changes_nothing();
     test_psns_are_reported();
+    test_retries_round_trip();
     test_unknown_qp_fails();
     test_query_failure_fails_the_command();
     test_short_body_writes_nothing();

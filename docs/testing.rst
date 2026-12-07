@@ -270,7 +270,9 @@ Eight suites are registered with CTest:
   then a peer floods a node with SENDs that find no receive,
   and must be slowed rather than cut off, while the node
   holds no more than its limit and another node's SEND gets
-  through
+  through; last, a SEND from a QP at RNR retry 7 must still be
+  waiting for a receive once one at RNR retry 0 has failed,
+  and be delivered once a receive is posted
 - ``ernic-mesh-flr``: a two-node mesh whose guests pass
   traffic, then a function-level reset on the worker and then
   on the manager. The peer's QP from before the reset must be

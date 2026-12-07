@@ -245,6 +245,16 @@ void ionic_datapath_set_qkey(struct ionic_datapath *dp, uint32_t qp_id,
                              uint32_t qkey);
 
 /*
+ * How many times the QP, as a requester, retries a SEND its peer has posted
+ * no receive for, from MODIFY_QP's IB_QP_RNR_RETRY: at most
+ * ERNIC_IB_RETRY_MAX, where ERNIC_IB_RNR_RETRY_INFINITE means without limit.
+ * Only that distinction matters here: the device gives up after the same
+ * fixed wait for any finite count.  0 until set.
+ */
+void ionic_datapath_set_rnr_retry(struct ionic_datapath *dp, uint32_t qp_id,
+                                  uint8_t rnr_retry);
+
+/*
  * RC/UC peer, learned from MODIFY_QP's IB_QP_DEST_QPN and the destination
  * address in the RoCE header template.  @dest_node_id is a mesh node id;
  * when it names this instance the peer QP is local and never leaves the

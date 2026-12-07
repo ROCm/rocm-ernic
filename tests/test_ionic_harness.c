@@ -4371,34 +4371,56 @@ static bool gsi_exchange(const char *test, struct ih *h, struct ih_qp *gsi,
     return true;
 }
 
-/* Send a command capsule on the RC QP; returns the NVMe status word. */
-static int nvme_exchange(const char *test, struct ih *h, struct ih_qp *qp,
-                         struct ih_cq *cq, const struct ih_mr *mr,
-                         const uint8_t *capsule)
+/* Post the receive nvme_exchange() takes a response capsule into */
+static void nvme_post_rx(struct ih *h, struct ih_qp *qp, const struct ih_mr *mr)
 {
-    struct ih_cqe e;
     struct ih_sge rx = {
         .va = mr->va + NV_RC_RX_OFF, .len = 64, .lkey = mr->lkey};
+
+    ih_post_recv(h, qp, &rx, 1);
+}
+
+/* Send @capsule from the MR, signalled */
+static void nvme_post_capsule(struct ih *h, struct ih_qp *qp,
+                              const struct ih_mr *mr, const uint8_t *capsule)
+{
     struct ih_sge tx = {
         .va = mr->va + NV_CAP_OFF, .len = NVME_SQE_SIZE, .lkey = mr->lkey};
     struct ih_send s = {
         .op = IH_OP_SEND, .flags = IH_WQE_SIGNALLED, .sge = &tx, .nsge = 1};
 
     ih_mr_write(h, mr, tx.va, capsule, NVME_SQE_SIZE);
-    ih_post_recv(h, qp, &rx, 1);
     ih_post_send(h, qp, &s);
+}
 
+/* The status of the response capsule on @cq, having taken every completion
+ * there, or -1 if there was none */
+static int nvme_response(const char *test, struct ih *h, struct ih_cq *cq,
+                         const struct ih_mr *mr)
+{
+    struct ih_cqe e;
     int status = -1;
     while (ih_cq_poll(h, cq, &e)) {
         if (e.type == IH_CQE_TYPE_RECV &&
             check(test, !e.error && e.status_len == NVME_CQE_SIZE,
                   "response capsule length %u", e.status_len)) {
             uint8_t rsp[NVME_CQE_SIZE];
-            ih_mr_read(h, mr, rx.va, rsp, sizeof(rsp));
+            ih_mr_read(h, mr, mr->va + NV_RC_RX_OFF, rsp, sizeof(rsp));
             status = ernic_get_le16(rsp + NVME_CQE_STATUS_OFF) >> 1;
         }
     }
     return status;
+}
+
+/* Send @capsule with a receive posted for its response, and return the
+ * response's status, or -1 if none came */
+static int nvme_exchange(const char *test, struct ih *h, struct ih_qp *qp,
+                         struct ih_cq *cq, const struct ih_mr *mr,
+                         const uint8_t *capsule)
+{
+    nvme_post_rx(h, qp, mr);
+    nvme_post_capsule(h, qp, mr, capsule);
+    return nvme_response(test, h, cq, mr);
 }
 
 /* A keyed SGL data block: @len bytes at @addr in the MR @key names */
@@ -7320,6 +7342,37 @@ static void test_nvmeof(void)
         check(T, changed == 0,
               "Identify through key 0 wrote %u bytes no MR covers", changed);
     }
+
+    /*
+     * A command whose response has no receive to go into waits, not run,
+     * and its send queue with it, as a real target's RNR NAKs would hold it,
+     * rather than run and have its response lost, leaving the host to time
+     * the command out.  Posting a receive runs it.
+     */
+    static const uint8_t no_ident[NVME_IDENTIFY_SIZE];
+    ih_mr_write(&h, &mr, mr.va + NV_IDENT_OFF, no_ident, sizeof(no_ident));
+    capsule_init(cap, NVME_ADMIN_IDENTIFY, 4,
+                 (struct keyed_sgl){.addr = mr.va + NV_IDENT_OFF,
+                                    .len = NVME_IDENTIFY_SIZE,
+                                    .key = NV_MR});
+    ernic_put_le32(cap + NVME_SQE_CDW10_OFF, NVME_ID_CNS_CTRL);
+    nvme_post_capsule(&h, &rc, &mr, cap);
+    for (int i = 0; i < 3; i++) {
+        ih_poll(&h);
+    }
+    struct ih_cqe early;
+    check(T, !ih_cq_poll(&h, &rcq, &early),
+          "a command with no receive for its response completed");
+    ih_mr_read(&h, &mr, mr.va + NV_IDENT_OFF + 768, subnqn, sizeof(subnqn) - 1);
+    check(T, subnqn[0] == '\0',
+          "a command with no receive for its response ran");
+    nvme_post_rx(&h, &rc, &mr);
+    ih_poll(&h);
+    sts = nvme_response(T, &h, &rcq, &mr);
+    check(T, sts == 0, "the waiting Identify's status %#x", (unsigned)sts);
+    ih_mr_read(&h, &mr, mr.va + NV_IDENT_OFF + 768, subnqn, sizeof(subnqn) - 1);
+    check(T, strcmp(subnqn, NV_NQN) == 0,
+          "the waiting Identify's subnqn is '%s'", subnqn);
 
     /* DREQ draws a DREP */
     mad_hdr(mad, 0x0015, UINT64_C(0x1234567800000002));

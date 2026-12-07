@@ -4,6 +4,30 @@
 
 ### Fixed
 
+* **A SEND from a QP whose RNR retry count is 7 waits for its receive for
+  as long as it takes.** IB defines 7 as retrying without limit, and
+  nvme-rdma and nvmet-rdma set it so that a receiver that falls behind
+  slows its peer down rather than breaking the connection. The device
+  gave up after 5 seconds whatever the count, completing the SEND with
+  RNR-retry-exceeded. A QP with any other count still gives up after 5
+  seconds, and a SEND to another node still fails, whatever the count, if
+  the SENDs waiting for receives fill that node's inbound queue for half
+  a second. A node holding such a SEND for another node tells it so every
+  5 seconds, so neither the request nor the requests its QP sent after it,
+  which wait behind it, time out there after 30 seconds. The node drops
+  the SEND as soon as the requester no longer wants it, because its QP was
+  flushed or destroyed or the request timed out, and fails it if the
+  requester answers none of those messages for 30 seconds, as when its
+  node has died. While it waits, the SEND counts as one RNR NAK every 5
+  seconds in `resp_tx_rnr_retry_err`, not one every pass (see Changed for
+  the mesh protocol).
+* **The `nvmeof` backend no longer loses a response when the host has no
+  receive posted for it.** The command ran, the response capsule was
+  dropped with a `has no receive for a response capsule` warning, and the
+  host timed the command out and reconnected. A command that arrives with
+  no receive posted for its response now waits, not run, on the host's
+  send queue until one is, as nvmet-rdma's unlimited RNR retries would
+  hold it.
 * **Heavy RDMA traffic to another node no longer fails work requests.**
   The device tracks at most 1024 requests to other nodes at once. When all
   were outstanding, the next one completed with a remote access error,
@@ -751,6 +775,22 @@
 
 ### Changed
 
+* `QUERY_QP` reports the retry count, RNR retry count, minimum RNR timer
+  and retry timeout `MODIFY_QP` set, or 0 for one never set, so
+  `ibv_query_qp()` returns them. It reported 7 for both counts, whatever
+  was set, and 0 for the timer and timeout. A `MODIFY_QP` that sets a
+  count above 7, or the timer or timeout above 31, now fails with
+  `EINVAL`.
+* **The TCP mesh protocol has three new messages and a flag**, for SENDs
+  whose requester retries RNR without limit (see Fixed): the flag marks
+  such a SEND, and the node holding it sends an RNR NAK every 5 seconds.
+  The requester answers each NAK, that it is still waiting or with a
+  cancel, and sends a cancel unasked when it flushes, destroys or times
+  out a marked SEND. Nodes of this release and earlier ones work
+  together: an earlier requester never sets the flag, and an earlier node
+  holding a marked SEND ignores the flag and gives up after 5 seconds, as
+  before. An earlier node does log `unknown mesh op` for each unasked
+  cancel it is sent.
 * The GitHub workflows and composite actions are named `ernic-*`, the
   names they keep in rocm-systems, where they share `.github/` with other
   projects': `build-and-test.yml` is `ernic-build-and-test.yml`,

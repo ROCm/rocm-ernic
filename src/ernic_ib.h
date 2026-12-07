@@ -1,5 +1,5 @@
 /*
- * InfiniBand QP types that the userspace verbs headers don't name.
+ * InfiniBand values that the userspace verbs headers don't name.
  *
  * QP0 (SMI) and QP1 (GSI) belong to the kernel, so <infiniband/verbs.h> has
  * no QP type for them, but the guest's kernel creates a GSI QP on the
@@ -26,5 +26,12 @@
 _Static_assert(ERNIC_IB_QPT_SMI < IBV_QPT_RC && ERNIC_IB_QPT_GSI < IBV_QPT_RC,
                "enum ibv_qp_type numbers its types from IBV_QPT_RC up, "
                "leaving SMI's and GSI's free");
+
+/*
+ * The largest retry count and RNR retry count a QP can have (3 bits each).
+ * An RNR retry count of 7 means retry without limit.
+ */
+#define ERNIC_IB_RETRY_MAX          7U
+#define ERNIC_IB_RNR_RETRY_INFINITE 7U
 
 #endif /* ERNIC_IB_H */

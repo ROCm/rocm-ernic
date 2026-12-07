@@ -1823,12 +1823,20 @@ static uint8_t handle_create_mr_op(struct ionic_adminq_ctx *ctx,
 #define MODIFY_QP_RQ_PSN_OFF        8
 #define MODIFY_QP_SQ_PSN_OFF        12
 #define MODIFY_QP_QKEY_DEST_QPN_OFF 16
+#define MODIFY_QP_RETRY_OFF         25
+#define MODIFY_QP_RNR_TIMER_OFF     26
+#define MODIFY_QP_RETRY_TIMEOUT_OFF 27
 #define MODIFY_QP_AH_ID_LEN_OFF     32
 #define MODIFY_QP_TYPE_STATE_OFF    39
 #define MODIFY_QP_DMA_ADDR_OFF      48
 #define MODIFY_QP_ID_VER_OFF        56
 /* ah_id_len: the header template's length is the top byte */
 #define MODIFY_QP_AH_LEN_SHIFT 24
+/* retry: the retry count is the low nibble, the RNR retry count the high */
+#define MODIFY_QP_RNR_RETRY_SHIFT 4
+#define MODIFY_QP_RETRY_MASK      0x0fU
+/* The RNR timer and the retry timeout are 5-bit codes */
+#define MODIFY_QP_TIMER_MAX 31U
 
 static uint8_t handle_modify_qp_op(struct ionic_adminq_ctx *ctx,
                                    const uint8_t *body, uint16_t len)
@@ -1843,7 +1851,7 @@ static uint8_t handle_modify_qp_op(struct ionic_adminq_ctx *ctx,
      *   le32 qkey_dest_qpn[16:19]
      *   le32 rate_limit   [20:23]
      *   u8   pmtu         [24]
-     *   u8   retry        [25]
+     *   u8   retry        [25]  retry count (low nibble), RNR retry (high)
      *   u8   rnr_timer    [26]
      *   u8   retry_timeout[27]
      *   u8   rsq_depth    [28]
@@ -1884,11 +1892,31 @@ static uint8_t handle_modify_qp_op(struct ionic_adminq_ctx *ctx,
     uint8_t type_state = body[MODIFY_QP_TYPE_STATE_OFF];
     uint32_t qp_id = id_ver & 0x00ffffffU;
 
+    /* The driver fills these in whatever the mask says; only the bits that
+     * name them make them mean anything */
+    uint8_t retry_cnt = body[MODIFY_QP_RETRY_OFF] & MODIFY_QP_RETRY_MASK;
+    uint8_t rnr_retry =
+        (uint8_t)(body[MODIFY_QP_RETRY_OFF] >> MODIFY_QP_RNR_RETRY_SHIFT);
+    uint8_t rnr_timer = body[MODIFY_QP_RNR_TIMER_OFF];
+    uint8_t retry_timeout = body[MODIFY_QP_RETRY_TIMEOUT_OFF];
+
     uint32_t qpn;
     if (!adminq_lookup_qp(ctx, qp_id, &qpn)) {
         vfu_log(ctx->vfu_ctx, LOG_ERR,
                 "ionic_adminq MODIFY_QP: unknown qp_id=%u", qp_id);
         return IONIC_RC_ENOENT;
+    }
+
+    if (((attr_mask & IBV_QP_RETRY_CNT) && retry_cnt > ERNIC_IB_RETRY_MAX) ||
+        ((attr_mask & IBV_QP_RNR_RETRY) && rnr_retry > ERNIC_IB_RETRY_MAX) ||
+        ((attr_mask & IBV_QP_MIN_RNR_TIMER) &&
+         rnr_timer > MODIFY_QP_TIMER_MAX) ||
+        ((attr_mask & IBV_QP_TIMEOUT) && retry_timeout > MODIFY_QP_TIMER_MAX)) {
+        vfu_log(ctx->vfu_ctx, LOG_ERR,
+                "ionic_adminq MODIFY_QP %u: retry %u, RNR retry %u, RNR "
+                "timer %u or timeout %u out of range",
+                qp_id, retry_cnt, rnr_retry, rnr_timer, retry_timeout);
+        return IONIC_RC_EINVAL;
     }
 
     /* The RoCE header template the driver DMAs for this transition is the
@@ -1987,14 +2015,34 @@ static uint8_t handle_modify_qp_op(struct ionic_adminq_ctx *ctx,
         ionic_datapath_set_qkey(ctx->dp, qp_id, guest_qkey_dest_qpn);
     }
 
+    struct ionic_qp_map_entry *e = adminq_qp_entry(ctx, qp_id);
+
     /* The datapath routes on the driver's qpid, and QUERY_QP reports it */
     if (attr_mask & IBV_QP_DEST_QPN) {
-        struct ionic_qp_map_entry *e = adminq_qp_entry(ctx, qp_id);
-
         ionic_datapath_set_dest(ctx->dp, qp_id, guest_qkey_dest_qpn, dest_node);
         if (e) {
             e->dest_set = true;
             e->dest_qp_id = guest_qkey_dest_qpn;
+        }
+    }
+
+    /* Only the RNR retry count changes what the device does; QUERY_QP
+     * reports all four */
+    if (attr_mask & IBV_QP_RNR_RETRY) {
+        ionic_datapath_set_rnr_retry(ctx->dp, qp_id, rnr_retry);
+    }
+    if (e) {
+        if (attr_mask & IBV_QP_RETRY_CNT) {
+            e->retry_cnt = retry_cnt;
+        }
+        if (attr_mask & IBV_QP_RNR_RETRY) {
+            e->rnr_retry = rnr_retry;
+        }
+        if (attr_mask & IBV_QP_MIN_RNR_TIMER) {
+            e->rnr_timer = rnr_timer;
+        }
+        if (attr_mask & IBV_QP_TIMEOUT) {
+            e->retry_timeout = retry_timeout;
         }
     }
     vfu_log(ctx->vfu_ctx, LOG_INFO,
@@ -2037,15 +2085,17 @@ static uint8_t handle_modify_qp_op(struct ionic_adminq_ctx *ctx,
  *   be32 rate_limit_kbps    [12:15]
  *   be32 rq_psn             [16:19]
  */
-#define QUERY_QP_SQ_LEN          20
-#define QUERY_QP_SQ_FLAGS_OFF    2
-#define QUERY_QP_SQ_DEST_QPN_OFF 8
-#define QUERY_QP_SQ_RQ_PSN_OFF   16
+#define QUERY_QP_SQ_LEN           20
+#define QUERY_QP_SQ_RNR_TIMER_OFF 0
+#define QUERY_QP_SQ_TIMEOUT_OFF   1
+#define QUERY_QP_SQ_FLAGS_OFF     2
+#define QUERY_QP_SQ_DEST_QPN_OFF  8
+#define QUERY_QP_SQ_RQ_PSN_OFF    16
 
 /*
  * struct ionic_v1_admin_query_qp_rq, 12 bytes:
  *   u8   state_pmtu         [0]  state (high nibble), MTU code (low)
- *   u8   retry_rnrtry       [1]  retry count (high nibble), RNR retry (low)
+ *   u8   retry_rnrtry       [1]  retry count (low nibble), RNR retry (high)
  *   u8   rrq_depth          [2]
  *   u8   rsq_depth          [3]
  *   be32 sq_psn             [4:7]
@@ -2060,12 +2110,10 @@ static uint8_t handle_modify_qp_op(struct ionic_adminq_ctx *ctx,
 #define QUERY_QP_RQ_SQ_PSN_OFF     4
 #define QUERY_QP_RQ_FLAGS_OFF      8
 
-/*
- * The driver recovers enum ibv_mtu by subtracting this from the MTU code,
- * and takes 7 for retry and RNR retry counts as infinite.
- */
+/* The driver recovers enum ibv_mtu by subtracting this from the MTU code */
 #define QUERY_QP_MTU_CODE_BIAS 7U
-#define QUERY_QP_RETRY_MAX     7U
+/* retry_rnrtry: as MODIFY_QP's retry */
+#define QUERY_QP_RNR_RETRY_SHIFT 4
 
 static uint8_t handle_query_qp_op(struct ionic_adminq_ctx *ctx,
                                   const uint8_t *body, uint16_t len)
@@ -2149,6 +2197,8 @@ static uint8_t handle_query_qp_op(struct ionic_adminq_ctx *ctx,
     }
 
     uint8_t sqbuf[QUERY_QP_SQ_LEN] = {0};
+    sqbuf[QUERY_QP_SQ_RNR_TIMER_OFF] = qp_entry->rnr_timer;
+    sqbuf[QUERY_QP_SQ_TIMEOUT_OFF] = qp_entry->retry_timeout;
     ernic_put_be16(sqbuf + QUERY_QP_SQ_FLAGS_OFF, flags);
     ernic_put_be32(sqbuf + QUERY_QP_SQ_DEST_QPN_OFF, guest_dest);
     ernic_put_be32(sqbuf + QUERY_QP_SQ_RQ_PSN_OFF, rq_psn & 0xffffffU);
@@ -2161,7 +2211,8 @@ static uint8_t handle_query_qp_op(struct ionic_adminq_ctx *ctx,
         (uint8_t)((state & 0x0fU) << 4 |
                   ((path_mtu + QUERY_QP_MTU_CODE_BIAS) & 0x0fU));
     rqbuf[QUERY_QP_RQ_RETRY_OFF] =
-        (uint8_t)(QUERY_QP_RETRY_MAX << 4 | QUERY_QP_RETRY_MAX);
+        (uint8_t)(qp_entry->rnr_retry << QUERY_QP_RNR_RETRY_SHIFT |
+                  qp_entry->retry_cnt);
     rqbuf[QUERY_QP_RQ_RRQ_DEPTH_OFF] = 1;
     rqbuf[QUERY_QP_RQ_RSQ_DEPTH_OFF] = 1;
     ernic_put_be32(rqbuf + QUERY_QP_RQ_SQ_PSN_OFF, sq_psn & 0xffffffU);

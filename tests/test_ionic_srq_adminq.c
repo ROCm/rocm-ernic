@@ -337,6 +337,13 @@ void ionic_datapath_set_qkey(struct ionic_datapath *dp, uint32_t qp_id,
     (void)qp_id;
     (void)qkey;
 }
+void ionic_datapath_set_rnr_retry(struct ionic_datapath *dp, uint32_t qp_id,
+                                  uint8_t rnr_retry)
+{
+    (void)dp;
+    (void)qp_id;
+    (void)rnr_retry;
+}
 
 void ionic_datapath_flush_qp(struct ionic_datapath *dp, uint32_t qp_id)
 {

@@ -19,6 +19,9 @@ peers down rather than holding whatever they send:
     which the node would otherwise keep. The peer is slowed, not cut
     off, the node holds no more than its limit, and another node's
     traffic gets through meanwhile.
+  * A SEND from a QP that retries RNR without limit waits at the node it
+    went to for a receive for as long as it takes, where one from a QP
+    with a finite count fails.
 
 Every node is then held to a shutdown deadline, and to exiting with
 status 0, which is how a sanitizer report from a server process reaches
@@ -64,8 +67,6 @@ MR_LEN = 2 * ionic.PAGE_SIZE
 
 # What a node's inbound queue holds (DP_RX_MAX_BYTES)
 RX_MAX_BYTES = 64 << 20
-# enum ionic_status's RNR-retry-exceeded, which ernic.ionic doesn't name
-STS_RNR_RETRY_EXCEEDED = 12
 
 # Each round of the two-way test has nodes 1 and 2 each post a send
 # queue's worth of WRITEs to the other at once: 60 MiB each way, past the
@@ -115,6 +116,16 @@ FLOOD_SENDS = 2 * RX_MAX_BYTES // FLOOD_SEND
 # The flood sends a heartbeat after every this many SENDs, so the node
 # doesn't take the peer for silent however slowly it reads
 FLOOD_HEARTBEAT_EVERY = 4
+
+# The RNR test's QPs. Node 0's RNR_QP, at RNR retry 7, which means without
+# limit, and its RNR_QP + 1, at 0, each SEND to node 1's QP of the same
+# number, which has no receive posted. Node 0's two complete on CQs of
+# their own, node 1's on one.
+RNR_QP = QP_BASE + 40
+RNR_FOREVER_CQ = CQ_ID + 6
+RNR_FINITE_CQ = CQ_ID + 7
+RNR_RECV_CQ = CQ_ID + 8
+RNR_SEND = 4096
 
 
 def bring_up(mesh_):
@@ -270,7 +281,7 @@ def test_two_way_writes(suite, mesh_, state):
         )
     statuses = unplug(drivers, plugs)
     suite.check(
-        all(set(s) <= {0, STS_RNR_RETRY_EXCEEDED} for s in statuses.values()),
+        all(set(s) <= {0, ionic.STS_RNR_RETRY_EXCEEDED} for s in statuses.values()),
         f"every SEND of the plug was delivered or failed with "
         f"RNR-retry-exceeded, once receives were posted ({statuses})",
     )
@@ -414,7 +425,7 @@ def test_reads_held_back(suite, mesh_, state):
     )
     statuses = unplug_one_way(drivers, source, reader, *held)
     suite.check(
-        set(statuses) <= {0, STS_RNR_RETRY_EXCEEDED},
+        set(statuses) <= {0, ionic.STS_RNR_RETRY_EXCEEDED},
         f"every SEND of the plug was delivered or failed with "
         f"RNR-retry-exceeded, once receives were posted ({dict(statuses)})",
     )
@@ -552,7 +563,7 @@ def test_flooding_peer(suite, mesh_, state):
             return
         suite.check(
             read_flood_acks(
-                peer, acks, lambda a: a[STS_RNR_RETRY_EXCEEDED] >= held, 30
+                peer, acks, lambda a: a[ionic.STS_RNR_RETRY_EXCEEDED] >= held, 30
             ),
             f"the SENDs filling the queue failed with RNR-retry-exceeded "
             f"within 30 s, letting the rest in ({dict(acks)})",
@@ -563,7 +574,7 @@ def test_flooding_peer(suite, mesh_, state):
             f"every SEND of the flood was answered ({dict(acks)})",
         )
         suite.check(
-            set(acks) <= {STS_RNR_RETRY_EXCEEDED, ionic.STS_REMOTE_ACC_ERR},
+            set(acks) <= {ionic.STS_RNR_RETRY_EXCEEDED, ionic.STS_REMOTE_ACC_ERR},
             f"with RNR-retry-exceeded, or, once the QP was gone, a remote "
             f"access error ({dict(acks)})",
         )
@@ -581,6 +592,80 @@ def test_flooding_peer(suite, mesh_, state):
         f"the node held no more than its queue's limit ({queued})",
     )
     suite.check(manager.is_running(), "the node is still running")
+
+
+def rnr_qps(mesh_, drivers, src, dst):
+    """Connect the RNR test's QPs of @src, at RNR retry 7 and 0, to @dst's.
+
+    Returns, by node, its CQs, src's a pair, and its QPs, in that order.
+    """
+    cqs = {
+        src: (
+            drivers[src].create_cq(RNR_FOREVER_CQ),
+            drivers[src].create_cq(RNR_FINITE_CQ),
+        ),
+        dst: drivers[dst].create_cq(RNR_RECV_CQ),
+    }
+    qps = {
+        src: [
+            drivers[src].create_qp(RNR_QP + i, ionic.QPT_RC, cq, cq)
+            for i, cq in enumerate(cqs[src])
+        ],
+        dst: [
+            drivers[dst].create_qp(RNR_QP + i, ionic.QPT_RC, cqs[dst], cqs[dst])
+            for i in range(2)
+        ],
+    }
+    for i, rnr_retry in enumerate((7, 0)):
+        for here, there in ((src, dst), (dst, src)):
+            drivers[here].connect_qp(
+                qps[here][i],
+                RNR_QP + i,
+                roce_hdr(mesh_, here, there),
+                rnr_retry=rnr_retry if here == src else None,
+            )
+    return cqs, qps
+
+
+def test_rnr_without_limit(suite, mesh_, state):
+    """A SEND from a QP that retries RNR without limit waits for its receive.
+
+    Node 0 SENDs to two QPs of node 1 that have no receive posted: first
+    from a QP at RNR retry 7, then from one at 0. Once the second has
+    failed with RNR-retry-exceeded, the first, held at least as long, must
+    still be waiting, and it is delivered once node 1 posts a receive.
+    """
+    drivers = state[0]
+    src, dst = 0, 1
+    cqs, qps = rnr_qps(mesh_, drivers, src, dst)
+    for qp in qps[src]:
+        drivers[src].post_send(
+            qp,
+            ionic.OP_SEND,
+            flags=ionic.WQE_SIGNALLED,
+            sge=[ionic.Sge(MR_VA, RNR_SEND, MR_KEY)],
+        )
+
+    finite = drivers[src].wait_cq(cqs[src][1], timeout=30)
+    suite.check_eq(
+        finite.status,
+        ionic.STS_RNR_RETRY_EXCEEDED,
+        "the SEND at RNR retry 0 failed with RNR-retry-exceeded",
+    )
+    early = drivers[src].poll_cq(cqs[src][0])
+    suite.check(
+        early is None,
+        f"the SEND at RNR retry 7 was still waiting then ({early})",
+    )
+
+    drivers[dst].post_recv(qps[dst][0], [ionic.Sge(MR_VA, RNR_SEND, MR_KEY)])
+    recv = drivers[dst].wait_cq(cqs[dst], timeout=30)
+    suite.check(
+        not recv.error and recv.status_len == RNR_SEND,
+        f"node 1 received the SEND at RNR retry 7 once it posted a receive ({recv})",
+    )
+    sent = drivers[src].wait_cq(cqs[src][0], timeout=30)
+    suite.check(not sent.error, f"the SEND at RNR retry 7 completed ({sent})")
 
 
 def main():
@@ -612,6 +697,12 @@ def main():
                 state,
             )
             suite.run("a peer that floods a node", test_flooding_peer, mesh_, state)
+            suite.run(
+                "a SEND that waits for a receive without limit",
+                test_rnr_without_limit,
+                mesh_,
+                state,
+            )
         finally:
             problems = "; ".join(mesh_.stop())
             suite.check(

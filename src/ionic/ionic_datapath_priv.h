@@ -53,9 +53,34 @@
  * How long an inbound SEND waits for the receiver to post a work request
  * before we give up on it.  A peer legitimately outruns its own RQ posting,
  * which real RoCE answers with an RNR NAK and a requester-side retry; here the
- * message simply stays queued and is retried on later polls.
+ * message simply stays queued and is retried on later polls.  Not for a
+ * requester whose RNR retry count is ERNIC_IB_RNR_RETRY_INFINITE, whose SEND
+ * waits until a receive is posted.
  */
 #define RNR_RETRY_MS 5000U
+
+/*
+ * How often a node holding a SEND from another node that retries RNR without
+ * limit tells the requester so (IONIC_WIRE_RNR_NAK), which puts the request's
+ * PENDING_MS deadline back.  Well under PENDING_MS, so a few may be lost.
+ * Also how often a SEND that waits without limit counts as an RNR NAK in
+ * resp_tx_rnr_retry_err, rather than on every pass.
+ */
+#define DP_RNR_NAK_MS 5000U
+_Static_assert(DP_RNR_NAK_MS * 3 <= PENDING_MS,
+               "an RNR NAK must come several times per PENDING_MS");
+
+/*
+ * How long a node holds such a SEND without its requester answering an RNR
+ * NAK (IONIC_WIRE_RNR_WAITING) before taking the requester for gone: its
+ * node died, or can no longer be reached.  The SEND then fails rather than
+ * be delivered once a receive is posted, which no requester is waiting for.
+ * Several NAKs' worth, so a few may be lost; as long as a request waits for
+ * its reply (PENDING_MS).
+ */
+#define DP_RNR_ORPHAN_MS 30000U
+_Static_assert(DP_RNR_ORPHAN_MS >= DP_RNR_NAK_MS * 3,
+               "a requester must have several NAKs to answer");
 
 /*
  * How much the queue of messages from other nodes holds, in bytes and in
@@ -122,7 +147,37 @@ enum ionic_wire_op {
     IONIC_WIRE_ATOMIC_REQ,
     IONIC_WIRE_ATOMIC_RESP,
     IONIC_WIRE_ACK,
+    /*
+     * From a node holding a SEND marked IONIC_WIRE_F_RNR_FOREVER for want of
+     * a receive, every DP_RNR_NAK_MS: the request isn't lost, so its
+     * requester keeps waiting, and so do the requests its QP sent the node
+     * after it, which wait behind it there.  It names the SEND as its ACK
+     * would.
+     */
+    IONIC_WIRE_RNR_NAK,
+    /*
+     * From the requester of a SEND that may be held so, when it no longer
+     * has the request: in answer to an RNR NAK, or when it flushes or times
+     * the request out.  Drop the SEND.  It names the SEND as the SEND did
+     * itself.
+     */
+    IONIC_WIRE_RNR_CANCEL,
+    /*
+     * The requester's answer to an RNR NAK for a request it still has: keep
+     * the SEND.  Named as RNR_CANCEL is.  A node that hears none for
+     * DP_RNR_ORPHAN_MS takes the requester for gone.
+     */
+    IONIC_WIRE_RNR_WAITING,
 };
+
+/*
+ * A bit of the header's flags byte.  SEND, SEND_IMM and SEND_INV: the
+ * requester retries RNR without limit (ERNIC_IB_RNR_RETRY_INFINITE), so the
+ * SEND waits for a receive for as long as it takes, not RNR_RETRY_MS.  A peer
+ * that predates the flag leaves it clear, and one that predates RNR_NAK
+ * ignores it.
+ */
+#define IONIC_WIRE_F_RNR_FOREVER 0x01U
 
 /*
  * The header at the front of every message, IONIC_WIRE_HDR_LEN bytes:
@@ -130,7 +185,8 @@ enum ionic_wire_op {
  *   [0:3]   le32 magic (IONIC_WIRE_MAGIC)
  *   [4]     op (enum ionic_wire_op)
  *   [5]     ATOMIC_REQ: 1 = compare-swap, 0 = fetch-add
- *   [6:7]   reserved, zero
+ *   [6]     flags (IONIC_WIRE_F_*), zero from a peer that predates them
+ *   [7]     reserved, zero
  *   [8:11]  le32 src_qp_id
  *   [12:15] le32 dst_qp_id
  *   [16:19] le32 req_id
@@ -154,6 +210,7 @@ enum ionic_wire_op {
 #define IONIC_WIRE_MAGIC_OFF     0
 #define IONIC_WIRE_OP_OFF        4
 #define IONIC_WIRE_ATOMIC_CS_OFF 5
+#define IONIC_WIRE_FLAGS_OFF     6
 #define IONIC_WIRE_SRC_QP_OFF    8
 #define IONIC_WIRE_DST_QP_OFF    12
 #define IONIC_WIRE_REQ_ID_OFF    16
@@ -177,6 +234,7 @@ struct ionic_wire_hdr {
     uint32_t magic;
     uint8_t op;
     uint8_t atomic_cs;
+    uint8_t flags;
     uint32_t src_qp_id;
     uint32_t dst_qp_id;
     uint32_t req_id;
@@ -217,6 +275,8 @@ struct ionic_qp_ring {
      * for, since @sq_rnr_since_ms; counted in ionic_datapath.sq_stalled. */
     bool sq_rnr;
     uint64_t sq_rnr_since_ms;
+    /* When a wait without limit last counted as an RNR NAK (DP_RNR_NAK_MS) */
+    uint64_t sq_rnr_nak_ms;
     /* The send queue is stopped on a WQE for another node that the mesh has
      * no room to queue yet; also counted in ionic_datapath.sq_stalled. */
     bool sq_busy;
@@ -227,6 +287,8 @@ struct ionic_qp_ring {
     uint32_t rq_prod;
     uint32_t rq_cons;
     uint32_t msn; /* running send sequence for SEND_MSN completions */
+    /* MODIFY_QP's RNR retry count; see ionic_datapath_set_rnr_retry() */
+    uint8_t rnr_retry;
 
     /*
      * The Q_Key a datagram must present to be delivered into this QP, set
@@ -367,6 +429,11 @@ struct dp_pending {
     uint64_t tag;         /* what the mesh calls the request (dp_mesh_tag()) */
     uint32_t dest_node;   /* the node the request went to */
     uint32_t reply_bytes; /* the most its reply can be, header included */
+    /* A SEND sent with IONIC_WIRE_F_RNR_FOREVER, whose deadline an RNR NAK
+     * from dest_node puts back, to QP dest_qp_id there, which an
+     * IONIC_WIRE_RNR_CANCEL names if the request is dropped unanswered */
+    bool rnr_forever;
+    uint32_t dest_qp_id;
 };
 
 /*
@@ -495,14 +562,18 @@ struct ionic_datapath {
      * @rx_waiting, since @rx_crowded_ms on @now_ms's clock.
      * @rx_dropped_logged is how much of @rx_dropped has been logged.
      * @log_cq_error limits cq_post()'s line for each error completion,
-     * which a guest can have it log once per work request, and
-     * @log_ud_unroutable sq_send()'s for each datagram that has nowhere to go.
+     * which a guest can have it log once per work request,
+     * @log_ud_unroutable sq_send()'s for each datagram that has nowhere to
+     * go, and @log_rnr_orphan ionic_datapath_poll()'s for each SEND whose
+     * requester stops answering RNR NAKs, which a peer can have it log once
+     * per SEND.
      */
     bool rx_crowded;
     uint64_t rx_crowded_ms;
     uint64_t rx_dropped_logged;
     ErnicLogLimit log_cq_error;
     ErnicLogLimit log_ud_unroutable;
+    ErnicLogLimit log_rnr_orphan;
 
     /*
      * Why the last transfer stopped short.  A byte count on its own cannot
@@ -665,6 +736,14 @@ int64_t ionic_dp_deliver_recv(struct ionic_datapath *dp,
                               const uint8_t *src_host, uint8_t recv_op,
                               uint32_t imm_be);
 
+/*
+ * Whether @dq has a receive posted, in its own receive queue or its SRQ,
+ * for ionic_dp_deliver_recv() to take.  Only the main thread takes receives,
+ * so one it reports is still there when it delivers.
+ */
+bool ionic_dp_recv_posted(struct ionic_datapath *dp,
+                          const struct ionic_qp_ring *dq);
+
 /* -------------------------------------------------------------------------
  * The targets' and the P4 pipeline's hooks, which ionic_datapath.c calls
  * -------------------------------------------------------------------------
@@ -688,12 +767,24 @@ void ionic_dp_nvmeof_reset(struct ionic_datapath *dp);
 bool ionic_dp_nvmeof_gsi(struct ionic_datapath *dp, struct ionic_qp_ring *q,
                          uint32_t qp_id, const struct dp_sge_list *src);
 
+/* What ionic_dp_nvmeof_rc_send() did with a SEND */
+enum dp_nvmeof_send {
+    DP_NVMEOF_NOT_OURS, /* its peer isn't a controller queue */
+    DP_NVMEOF_DONE,     /* executed, or refused, and answered if need be */
+    DP_NVMEOF_NO_RECV,  /* not executed: @q has no receive for the answer */
+};
+
 /*
  * A SEND @src on the connected QP @q (@qp_id): if its peer is a controller
- * queue, execute the command capsule and return true.
+ * queue, execute the command capsule and send the response into @q's next
+ * receive.  A command isn't executed while @q has no receive posted, so the
+ * response is never lost: the caller stops the send queue on it, as on a
+ * real target's RNR NAK, and offers it again.
  */
-bool ionic_dp_nvmeof_rc_send(struct ionic_datapath *dp, struct ionic_qp_ring *q,
-                             uint32_t qp_id, const struct dp_sge_list *src);
+enum dp_nvmeof_send ionic_dp_nvmeof_rc_send(struct ionic_datapath *dp,
+                                            struct ionic_qp_ring *q,
+                                            uint32_t qp_id,
+                                            const struct dp_sge_list *src);
 
 /* ionic_datapath_s3.c: tear down the S3 store, if any. */
 void ionic_dp_s3_detach(struct ionic_datapath *dp);

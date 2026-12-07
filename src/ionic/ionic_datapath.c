@@ -120,8 +120,13 @@ struct dp_inmsg {
     uint32_t src_node;
     size_t len;
     uint64_t first_try_ms; /* 0 until the first delivery attempt */
-    bool rnr_counted;      /* resp_rx_out_of_buffer already has it */
-    uint8_t *buf;          /* from malloc(), owned */
+    /* A SEND marked IONIC_WIRE_F_RNR_FOREVER: when its requester was last
+     * sent an RNR NAK, and last answered one (IONIC_WIRE_RNR_WAITING); both
+     * start at the first delivery attempt */
+    uint64_t rnr_nak_ms;
+    uint64_t rnr_heard_ms;
+    bool rnr_counted; /* resp_rx_out_of_buffer already has it */
+    uint8_t *buf;     /* from malloc(), owned */
 };
 
 static void dp_inmsg_free(struct dp_inmsg *m)
@@ -686,6 +691,7 @@ int ionic_datapath_register_qp(struct ionic_datapath *dp, uint32_t qp_id,
     q->sq_cons = q->sq_prod = 0;
     q->rq_prod = q->rq_cons = 0;
     q->msn = 0;
+    q->rnr_retry = 0;
     /*
      * A new QP, even on a qp_id still in use: what an earlier one left in
      * the pending table isn't this one's to complete (see
@@ -983,6 +989,15 @@ void ionic_datapath_set_qkey(struct ionic_datapath *dp, uint32_t qp_id,
     }
     dp->qp[qp_id].qkey = qkey;
     dp->qp[qp_id].qkey_valid = true;
+}
+
+void ionic_datapath_set_rnr_retry(struct ionic_datapath *dp, uint32_t qp_id,
+                                  uint8_t rnr_retry)
+{
+    if (!dp || qp_id >= dp->qp_count || !dp->qp[qp_id].valid) {
+        return;
+    }
+    dp->qp[qp_id].rnr_retry = rnr_retry;
 }
 
 void ionic_datapath_set_dest(struct ionic_datapath *dp, uint32_t qp_id,
@@ -2052,6 +2067,25 @@ static bool dp_ring_take(struct ionic_datapath *dp, uint32_t *cons,
     return true;
 }
 
+bool ionic_dp_recv_posted(struct ionic_datapath *dp,
+                          const struct ionic_qp_ring *dq)
+{
+    bool posted;
+
+    if (!dq->has_srq) {
+        return dq->rq_cons != dq->rq_prod;
+    }
+    if (dq->srq_id >= dp->srq_count) {
+        return false;
+    }
+
+    struct ionic_srq_ring *sr = &dp->srq[dq->srq_id];
+    qemu_mutex_lock(&sr->lock);
+    posted = sr->valid && sr->cons != sr->prod;
+    qemu_mutex_unlock(&sr->lock);
+    return posted;
+}
+
 /*
  * Deliver a SEND payload into the destination QP's next posted receive.
  * Returns the number of bytes delivered, or -1 if no receive was available.
@@ -2415,6 +2449,10 @@ static uint64_t pending_reply_bytes(const struct ionic_datapath *dp,
     return bytes;
 }
 
+/* Defined after dp_mesh_tx(), which it sends with. */
+static void pending_rnr_cancel(const struct ionic_datapath *dp,
+                               const struct dp_pending *p);
+
 /*
  * Drop every deferred request of a QP that is flushing or going away, and
  * say how many.
@@ -2425,6 +2463,9 @@ static uint64_t pending_reply_bytes(const struct ionic_datapath *dp,
  * a QP that is gone has nowhere for one to go. What matters is that the entry
  * stops being findable, since its SGE list names memory the consumer is free
  * to reuse the moment the flush lands or the QP is destroyed.
+ *
+ * The peer is told only of a SEND it may be holding for want of a receive
+ * (pending_rnr_cancel()).
  */
 static uint32_t pending_cancel_qp(struct ionic_datapath *dp, uint32_t qp_id)
 {
@@ -2432,6 +2473,7 @@ static uint32_t pending_cancel_qp(struct ionic_datapath *dp, uint32_t qp_id)
 
     for (int i = 0; i < MAX_PENDING; i++) {
         if (dp->pending[i].valid && dp->pending[i].qp_id == qp_id) {
+            pending_rnr_cancel(dp, &dp->pending[i]);
             dp->pending[i].valid = false;
             n++;
         }
@@ -2520,12 +2562,63 @@ static int dp_mesh_tx(const struct ionic_datapath *dp, uint32_t dst_node,
                             payload, payload_len, tag, reply);
 }
 
+/*
+ * @p is being dropped unanswered: flushed, its QP gone, or timed out.  If it
+ * is a SEND its node may hold for want of a receive for as long as it takes,
+ * tell the node to drop it (IONIC_WIRE_RNR_CANCEL) now, not at its next RNR
+ * NAK, so it isn't delivered once a receive is posted, after the consumer
+ * was told it failed.  A connection's queue is in order, so it follows a
+ * SEND still queued; if a flush has taken the SEND back, the node finds
+ * nothing to drop.
+ */
+static void pending_rnr_cancel(const struct ionic_datapath *dp,
+                               const struct dp_pending *p)
+{
+    if (!p->rnr_forever) {
+        return;
+    }
+
+    const struct ionic_wire_hdr h = {.magic = IONIC_WIRE_MAGIC,
+                                     .op = IONIC_WIRE_RNR_CANCEL,
+                                     .src_qp_id = p->qp_id,
+                                     .dst_qp_id = p->dest_qp_id,
+                                     .req_id = p->req_id};
+    /* One the mesh can't queue is lost, and the node's next RNR NAK draws
+     * another; the mesh has logged why */
+    (void)dp_mesh_tx(dp, p->dest_node, 0, &h, NULL, 0, true);
+}
+
+/*
+ * An RNR NAK from p's node says p, a SEND marked IONIC_WIRE_F_RNR_FOREVER,
+ * is held there for want of a receive.  So is every request p's QP sent that
+ * node after it: that node holds them behind it, in order, as a real
+ * responder drops what follows the PSN it NAKed and the requester sends it
+ * all again.  Put back the deadline of each.
+ */
+static void pending_rnr_hold(struct ionic_datapath *dp,
+                             const struct dp_pending *p)
+{
+    uint64_t deadline = ionic_dp_now_ms(dp) + PENDING_MS;
+
+    for (int i = 0; i < MAX_PENDING; i++) {
+        struct dp_pending *e = &dp->pending[i];
+
+        /* req_ids count up, and wrap: e came after p, or is p, if its id is
+         * less than half the range on from p's */
+        if (e->valid && e->qp_id == p->qp_id && e->dest_node == p->dest_node &&
+            e->req_id - p->req_id < UINT32_C(0x80000000)) {
+            e->deadline_ms = deadline;
+        }
+    }
+}
+
 void ionic_dp_wire_hdr_put(uint8_t *wire, const struct ionic_wire_hdr *h)
 {
     memset(wire, 0, IONIC_WIRE_HDR_LEN);
     ernic_put_le32(wire + IONIC_WIRE_MAGIC_OFF, h->magic);
     wire[IONIC_WIRE_OP_OFF] = h->op;
     wire[IONIC_WIRE_ATOMIC_CS_OFF] = h->atomic_cs;
+    wire[IONIC_WIRE_FLAGS_OFF] = h->flags;
     ernic_put_le32(wire + IONIC_WIRE_SRC_QP_OFF, h->src_qp_id);
     ernic_put_le32(wire + IONIC_WIRE_DST_QP_OFF, h->dst_qp_id);
     ernic_put_le32(wire + IONIC_WIRE_REQ_ID_OFF, h->req_id);
@@ -2544,6 +2637,7 @@ void ionic_dp_wire_hdr_get(struct ionic_wire_hdr *h, const uint8_t *wire)
     h->magic = ernic_get_le32(wire + IONIC_WIRE_MAGIC_OFF);
     h->op = wire[IONIC_WIRE_OP_OFF];
     h->atomic_cs = wire[IONIC_WIRE_ATOMIC_CS_OFF];
+    h->flags = wire[IONIC_WIRE_FLAGS_OFF];
     h->src_qp_id = ernic_get_le32(wire + IONIC_WIRE_SRC_QP_OFF);
     h->dst_qp_id = ernic_get_le32(wire + IONIC_WIRE_DST_QP_OFF);
     h->req_id = ernic_get_le32(wire + IONIC_WIRE_REQ_ID_OFF);
@@ -2663,6 +2757,12 @@ static enum dp_post remote_post(struct ionic_datapath *dp,
         hdr.imm_be = imm_be;
         hdr.length = src->total;
         payload_len = src->total;
+        if (q->ib_qp_type == IBV_QPT_RC &&
+            q->rnr_retry == ERNIC_IB_RNR_RETRY_INFINITE) {
+            hdr.flags = IONIC_WIRE_F_RNR_FOREVER;
+            p->rnr_forever = true;
+            p->dest_qp_id = dest_qp_id;
+        }
     } else if (wire_op == IONIC_WIRE_WRITE || wire_op == IONIC_WIRE_WRITE_IMM ||
                wire_op == IONIC_WIRE_READ_REQ) {
         uint32_t length = ernic_get_be32(wqe + WQE_SEND_LEN_OFF);
@@ -3063,6 +3163,44 @@ static uint8_t sq_recv_op(uint8_t op)
 }
 
 /*
+ * @q's SEND found no receive posted on @dst_id, a QP of this device.  Stops
+ * the send queue on it, and returns whether it is to go on waiting for one:
+ * for RNR_RETRY_MS, or, if @forever, until one is posted.  Each try counts as
+ * an RNR NAK from @dst_id, or, if @forever, the first and one every
+ * DP_RNR_NAK_MS, so a long wait doesn't count every pass; and the message as
+ * short of a buffer once.
+ */
+static bool sq_rnr_wait(struct ionic_datapath *dp, struct ionic_qp_ring *q,
+                        uint32_t dst_id, bool forever)
+{
+    uint64_t now = ionic_dp_now_ms(dp);
+
+    if (!q->sq_rnr) {
+        if (!q->sq_busy) {
+            dp->sq_stalled++;
+        }
+        q->sq_rnr = true;
+        q->sq_rnr_since_ms = now;
+        q->sq_rnr_nak_ms = now;
+        dp_count(dp, dst_id, IONIC_DP_RESP_RX_OUT_OF_BUFFER);
+        dp_count(dp, dst_id, IONIC_DP_RESP_TX_RNR_RETRY_ERR);
+        return true;
+    }
+    if (forever) {
+        if (now - q->sq_rnr_nak_ms >= DP_RNR_NAK_MS) {
+            q->sq_rnr_nak_ms = now;
+            dp_count(dp, dst_id, IONIC_DP_RESP_TX_RNR_RETRY_ERR);
+        }
+        return true;
+    }
+    if (now - q->sq_rnr_since_ms >= RNR_RETRY_MS) {
+        return false;
+    }
+    dp_count(dp, dst_id, IONIC_DP_RESP_TX_RNR_RETRY_ERR);
+    return true;
+}
+
+/*
  * A SEND, SEND_INV or SEND_IMM WQE on @q (@qp_id) that gathers @src, and
  * that process_sq_wqe() has not already handed to the mesh: it goes to a
  * target in this process, as a datagram to another node, or to a QP of
@@ -3088,8 +3226,19 @@ static uint32_t sq_send(struct ionic_datapath *dp, struct ionic_qp_ring *q,
         ionic_dp_nvmeof_gsi(dp, q, qp_id, src)) {
         return IONIC_STS_OK;
     }
-    if (remote && ionic_dp_nvmeof_rc_send(dp, q, qp_id, src)) {
-        return IONIC_STS_OK;
+    if (remote) {
+        switch (ionic_dp_nvmeof_rc_send(dp, q, qp_id, src)) {
+        case DP_NVMEOF_DONE:
+            return IONIC_STS_OK;
+        case DP_NVMEOF_NO_RECV:
+            /* The target is the requester of its response, and retries RNR
+             * without limit, as nvmet-rdma does */
+            *stalled = sq_rnr_wait(dp, q, qp_id, true);
+            return IONIC_STS_OK;
+        case DP_NVMEOF_NOT_OURS:
+        default:
+            break;
+        }
     }
 
     /*
@@ -3245,8 +3394,6 @@ static uint32_t sq_send(struct ionic_datapath *dp, struct ionic_qp_ring *q,
          * GSI have no retry: the responder drops the message and the
          * send completes.
          */
-        uint64_t now = ionic_dp_now_ms(dp);
-
         if (q->ib_qp_type != IBV_QPT_RC) {
             vfu_log(dp->vfu_ctx, LOG_WARNING,
                     "ionic_datapath: QP %u has no posted receive, "
@@ -3255,16 +3402,8 @@ static uint32_t sq_send(struct ionic_datapath *dp, struct ionic_qp_ring *q,
             dp_count(dp, dst_id, IONIC_DP_RESP_RX_OUT_OF_BUFFER);
             return IONIC_STS_OK;
         }
-        if (!q->sq_rnr) {
-            if (!q->sq_busy) {
-                dp->sq_stalled++;
-            }
-            q->sq_rnr = true;
-            q->sq_rnr_since_ms = now;
-            dp_count(dp, dst_id, IONIC_DP_RESP_RX_OUT_OF_BUFFER);
-        }
-        if (now - q->sq_rnr_since_ms < RNR_RETRY_MS) {
-            dp_count(dp, dst_id, IONIC_DP_RESP_TX_RNR_RETRY_ERR);
+        if (sq_rnr_wait(dp, q, dst_id,
+                        q->rnr_retry == ERNIC_IB_RNR_RETRY_INFINITE)) {
             *stalled = true;
             return IONIC_STS_OK;
         }
@@ -3805,6 +3944,8 @@ static bool dp_mesh_recv(void *opaque, uint32_t src_node, void *buf, size_t len)
     m->src_node = src_node;
     m->len = len;
     m->first_try_ms = 0;
+    m->rnr_nak_ms = 0;
+    m->rnr_heard_ms = 0;
     m->rnr_counted = false;
     m->buf = buf;
 
@@ -4100,6 +4241,28 @@ static void dp_wire_response(struct ionic_datapath *dp,
     pending_complete(dp, p, status);
 }
 
+/*
+ * An RNR NAK @h from @src_node: the SEND it names is held there for want of
+ * a receive, and its requester, this node, goes on waiting for it and for
+ * what its QP sent after it, and says so (IONIC_WIRE_RNR_WAITING).  Unless
+ * this node no longer has the request, flushed or timed out, or never sent
+ * it there: then it says that (IONIC_WIRE_RNR_CANCEL), and the SEND is
+ * dropped rather than delivered once a receive is posted.
+ */
+static void dp_wire_rnr_nak(struct ionic_datapath *dp, uint32_t src_node,
+                            const struct ionic_wire_hdr *h)
+{
+    struct dp_pending *p = pending_find(dp, h->req_id);
+    uint8_t answer = IONIC_WIRE_RNR_CANCEL;
+
+    if (p && p->rnr_forever && p->dest_node == src_node &&
+        p->qp_id == h->dst_qp_id && p->dest_qp_id == h->src_qp_id) {
+        pending_rnr_hold(dp, p);
+        answer = IONIC_WIRE_RNR_WAITING;
+    }
+    dp_wire_reply(dp, src_node, answer, h, IONIC_STS_OK, NULL, 0);
+}
+
 /* The op of the reply that answers an inbound request's @op */
 static uint8_t wire_reply_op(uint8_t op)
 {
@@ -4201,6 +4364,16 @@ static bool dp_handle_wire(struct ionic_datapath *dp, uint32_t src_node,
         dp_wire_response(dp, &h, payload, payload_len);
         break;
 
+    case IONIC_WIRE_RNR_NAK:
+        dp_wire_rnr_nak(dp, src_node, &h);
+        break;
+
+    case IONIC_WIRE_RNR_CANCEL:
+    case IONIC_WIRE_RNR_WAITING:
+        /* ionic_datapath_poll() applies them to the SEND they name before
+         * it gets here; never reached */
+        break;
+
     default:
         vfu_log(dp->vfu_ctx, LOG_WARNING,
                 "ionic_datapath: unknown mesh op %u from node %u", h.op,
@@ -4229,7 +4402,61 @@ static bool inmsg_is_response(const struct dp_inmsg *m)
     uint8_t op = m->buf[IONIC_WIRE_OP_OFF];
 
     return op == IONIC_WIRE_ACK || op == IONIC_WIRE_READ_RESP ||
-           op == IONIC_WIRE_ATOMIC_RESP;
+           op == IONIC_WIRE_ATOMIC_RESP || op == IONIC_WIRE_RNR_NAK;
+}
+
+/* Whether @m is a SEND whose requester retries RNR without limit */
+static bool inmsg_rnr_forever(const struct dp_inmsg *m)
+{
+    uint8_t op = m->buf[IONIC_WIRE_OP_OFF];
+
+    return (op == IONIC_WIRE_SEND || op == IONIC_WIRE_SEND_IMM ||
+            op == IONIC_WIRE_SEND_INV) &&
+           (m->buf[IONIC_WIRE_FLAGS_OFF] & IONIC_WIRE_F_RNR_FOREVER) != 0;
+}
+
+/* Whether @a and @b have the same le32 header field at @off */
+static bool inmsg_field_eq(const struct dp_inmsg *a, const struct dp_inmsg *b,
+                           size_t off)
+{
+    return ernic_get_le32(a->buf + off) == ernic_get_le32(b->buf + off);
+}
+
+/*
+ * Whether @m is a requester's answer about a SEND held for want of a
+ * receive (IONIC_WIRE_RNR_CANCEL or IONIC_WIRE_RNR_WAITING), which
+ * ionic_datapath_poll() applies to the SEND itself.  One with a bad magic
+ * isn't, and dp_handle_wire() drops it.
+ */
+static bool inmsg_is_rnr_answer(const struct dp_inmsg *m)
+{
+    uint8_t op = m->buf[IONIC_WIRE_OP_OFF];
+
+    return ernic_get_le32(m->buf + IONIC_WIRE_MAGIC_OFF) == IONIC_WIRE_MAGIC &&
+           (op == IONIC_WIRE_RNR_CANCEL || op == IONIC_WIRE_RNR_WAITING);
+}
+
+/*
+ * The SEND that @answer (inmsg_is_rnr_answer()) names on the list from
+ * @head, where a pass put it for want of a receive, with the message before
+ * it in *@prev; or NULL if it isn't there: delivered or failed since, or
+ * never held.  Only a SEND from the node the answer came from, that it
+ * marked to wait without limit, is found.
+ */
+static struct dp_inmsg *inmsg_find_held(struct dp_inmsg *head,
+                                        const struct dp_inmsg *answer,
+                                        struct dp_inmsg **prev)
+{
+    *prev = NULL;
+    for (struct dp_inmsg *d = head; d; *prev = d, d = d->next) {
+        if (d->src_node == answer->src_node && inmsg_rnr_forever(d) &&
+            inmsg_field_eq(d, answer, IONIC_WIRE_SRC_QP_OFF) &&
+            inmsg_field_eq(d, answer, IONIC_WIRE_DST_QP_OFF) &&
+            inmsg_field_eq(d, answer, IONIC_WIRE_REQ_ID_OFF)) {
+            return d;
+        }
+    }
+    return NULL;
 }
 
 bool ionic_datapath_has_work(struct ionic_datapath *dp)
@@ -4265,6 +4492,19 @@ static void dp_rx_log_dropped(struct ionic_datapath *dp, uint64_t dropped)
             "while the queue was full and the device wasn't polling it",
             dropped - dp->rx_dropped_logged);
     dp->rx_dropped_logged = dropped;
+}
+
+/*
+ * Tell the node that sent @m, a SEND held for want of a receive, that it is
+ * still held (IONIC_WIRE_RNR_NAK).
+ */
+static void dp_rx_rnr_nak(struct ionic_datapath *dp, const struct dp_inmsg *m)
+{
+    struct ionic_wire_hdr h;
+
+    ionic_dp_wire_hdr_get(&h, m->buf);
+    dp_wire_reply(dp, m->src_node, IONIC_WIRE_RNR_NAK, &h, IONIC_STS_OK, NULL,
+                  0);
 }
 
 /*
@@ -4326,7 +4566,18 @@ void ionic_datapath_poll(struct ionic_datapath *dp)
      * What is put back stays in the queue's count, and a receive thread
      * waits for room in it.  Once what the passes leave has kept a message
      * out for DP_RX_CROWDED_MS, this pass gives up on every SEND still
-     * waiting, so the queue empties.
+     * waiting, so the queue empties: even one whose requester retries RNR
+     * without limit, since the alternative is to leave the connection
+     * unread until its peer gives up on it.
+     *
+     * Such a SEND otherwise waits for as long as it takes, and its
+     * requester is told every DP_RNR_NAK_MS, which keeps its own PENDING_MS
+     * from running out, and that of what its QP sent after it, which waits
+     * behind it here.  The requester answers each NAK: with an RNR_WAITING,
+     * or, if it no longer wants the SEND, an RNR_CANCEL, which drops it.
+     * Either finds the SEND on @defer, where an earlier part of the pass put
+     * it.  A requester that answers none for DP_RNR_ORPHAN_MS is taken for
+     * gone, and the SEND fails.
      */
     struct dp_inmsg *defer_head = NULL;
     struct dp_inmsg *defer_tail = NULL;
@@ -4350,6 +4601,33 @@ void ionic_datapath_poll(struct ionic_datapath *dp)
         list = m->next;
         m->next = NULL;
 
+        if (inmsg_is_rnr_answer(m)) {
+            struct dp_inmsg *prev;
+            struct dp_inmsg *held = inmsg_find_held(defer_head, m, &prev);
+
+            if (held && m->buf[IONIC_WIRE_OP_OFF] == IONIC_WIRE_RNR_WAITING) {
+                held->rnr_heard_ms = now;
+            } else if (held) {
+                if (prev) {
+                    prev->next = held->next;
+                } else {
+                    defer_head = held->next;
+                }
+                if (defer_tail == held) {
+                    defer_tail = prev;
+                }
+                kept--;
+                kept_bytes -= held->len;
+                done++;
+                done_bytes += held->len;
+                dp_inmsg_free(held);
+            }
+            done++;
+            done_bytes += m->len;
+            dp_inmsg_free(m);
+            continue;
+        }
+
         bool blocked = false;
         if (!inmsg_is_response(m)) {
             for (struct dp_inmsg *d = defer_head; d; d = d->next) {
@@ -4363,22 +4641,44 @@ void ionic_datapath_poll(struct ionic_datapath *dp)
         if (!blocked) {
             if (!m->first_try_ms) {
                 m->first_try_ms = now;
+                m->rnr_nak_ms = now;
+                m->rnr_heard_ms = now;
             }
 
-            if (dp_handle_wire(dp, m->src_node, m->buf, m->len,
-                               !give_up &&
-                                   now - m->first_try_ms < RNR_RETRY_MS)) {
+            bool forever = inmsg_rnr_forever(m);
+            bool wait =
+                !give_up && (forever ? now - m->rnr_heard_ms < DP_RNR_ORPHAN_MS
+                                     : now - m->first_try_ms < RNR_RETRY_MS);
+            if (forever && !give_up && !wait &&
+                ionic_dp_log_ok(dp, &dp->log_rnr_orphan,
+                                "requesters taken for gone")) {
+                vfu_log(dp->vfu_ctx, LOG_WARNING,
+                        "ionic_datapath: node %u has answered no RNR NAK for "
+                        "its SEND to QP %u in %u ms, and is taken for gone",
+                        m->src_node, inmsg_dst_qp(m), DP_RNR_ORPHAN_MS);
+            }
+            if (dp_handle_wire(dp, m->src_node, m->buf, m->len, wait)) {
                 done++;
                 done_bytes += m->len;
                 dp_inmsg_free(m);
                 continue;
             }
 
+            bool nak = forever && now - m->rnr_nak_ms >= DP_RNR_NAK_MS;
+            if (nak) {
+                dp_rx_rnr_nak(dp, m);
+                m->rnr_nak_ms = now;
+            }
+
             /*
              * Each pass that finds no receive is one RNR NAK on a real
-             * responder; the message itself is short of a buffer once.
+             * responder, but for a SEND that waits without limit, only those
+             * sent, and the first; the message itself is short of a buffer
+             * once.
              */
-            dp_count(dp, inmsg_dst_qp(m), IONIC_DP_RESP_TX_RNR_RETRY_ERR);
+            if (!forever || nak || !m->rnr_counted) {
+                dp_count(dp, inmsg_dst_qp(m), IONIC_DP_RESP_TX_RNR_RETRY_ERR);
+            }
             if (!m->rnr_counted) {
                 dp_count(dp, inmsg_dst_qp(m), IONIC_DP_RESP_RX_OUT_OF_BUFFER);
                 m->rnr_counted = true;
@@ -4434,6 +4734,7 @@ void ionic_datapath_poll(struct ionic_datapath *dp)
              * this, a WRITE or atomic would run after its error completion.
              */
             dp_mesh_cancel_request(dp, p);
+            pending_rnr_cancel(dp, p);
             pending_complete(dp, p, IONIC_STS_RETRY_EXCEEDED);
         }
     }

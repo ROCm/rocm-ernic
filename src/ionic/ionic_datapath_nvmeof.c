@@ -221,20 +221,30 @@ bool ionic_dp_nvmeof_gsi(struct ionic_datapath *dp, struct ionic_qp_ring *q,
  * queue.  The controller executes it synchronously -- pulling or pushing data
  * through the command's own keyed SGL -- and the response capsule goes back
  * as a SEND into the initiator's next posted receive.
+ *
+ * A real target's response finding no receive is RNR NAKed and retried, and
+ * nvmet-rdma retries without limit, so the host never loses one.  Here the
+ * command waits instead, before it is executed, which has the same effect
+ * without holding the response or running the command twice.
  */
-bool ionic_dp_nvmeof_rc_send(struct ionic_datapath *dp, struct ionic_qp_ring *q,
-                             uint32_t qp_id, const struct dp_sge_list *src)
+enum dp_nvmeof_send ionic_dp_nvmeof_rc_send(struct ionic_datapath *dp,
+                                            struct ionic_qp_ring *q,
+                                            uint32_t qp_id,
+                                            const struct dp_sge_list *src)
 {
     if (!dp->nvmeof || !q->dest_valid ||
         !nvmeof_cm_is_target_qpn(q->dest_qp_id)) {
-        return false;
+        return DP_NVMEOF_NOT_OURS;
     }
 
     struct nvmeof_queue *nq = nvmeof_target_find_queue(dp->nvmeof, qp_id);
     if (!nq) {
         vfu_log(dp->vfu_ctx, LOG_WARNING,
                 "ionic_datapath: QP %u has no nvmeof queue", qp_id);
-        return true;
+        return DP_NVMEOF_DONE;
+    }
+    if (!ionic_dp_recv_posted(dp, q)) {
+        return DP_NVMEOF_NO_RECV;
     }
 
     /* Only the admin Connect ever needs room past the SQE, and only if the
@@ -245,26 +255,28 @@ bool ionic_dp_nvmeof_rc_send(struct ionic_datapath *dp, struct ionic_qp_ring *q,
     if (ionic_dp_gather(dp, src, capsule, len) != len) {
         vfu_log(dp->vfu_ctx, LOG_WARNING,
                 "ionic_datapath: QP %u capsule fetch failed", qp_id);
-        return true;
+        return DP_NVMEOF_DONE;
     }
 
     uint8_t rsp[NVME_CQE_SIZE];
     int r = nvmeof_queue_exec(nq, capsule, len, &dp_nvmeof_dma_ops, dp, rsp);
     if (r == NVMEOF_EXEC_HELD) {
-        return true; /* an AER: answered only when an event occurs */
+        return DP_NVMEOF_DONE; /* an AER: answered only when an event occurs */
     }
     if (r < 0) {
         vfu_log(dp->vfu_ctx, LOG_WARNING,
                 "ionic_datapath: QP %u bad capsule (%u bytes)", qp_id, len);
-        return true;
+        return DP_NVMEOF_DONE;
     }
 
+    /* Fails only if the receive checked for above can't be read */
     struct dp_sge_list in = {.count = 0, .total = NVME_CQE_SIZE};
     if (ionic_dp_deliver_recv(dp, q, qp_id, q->dest_qp_id, &in, rsp,
                               CQE_RECV_OP_SEND, 0) < 0) {
         vfu_log(dp->vfu_ctx, LOG_WARNING,
-                "ionic_datapath: QP %u has no receive for a response capsule",
+                "ionic_datapath: QP %u receive for a response capsule could "
+                "not be read",
                 qp_id);
     }
-    return true;
+    return DP_NVMEOF_DONE;
 }

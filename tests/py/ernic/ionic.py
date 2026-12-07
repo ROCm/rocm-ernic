@@ -111,6 +111,7 @@ QPS_RTS = 3
 QP_STATE = 1 << 0
 QP_QKEY = 1 << 6
 QP_AV = 1 << 7
+QP_RNR_RETRY = 1 << 11
 QP_RQ_PSN = 1 << 12
 QP_SQ_PSN = 1 << 16
 QP_DEST_QPN = 1 << 20
@@ -153,6 +154,7 @@ STS_LOCAL_QP_OPER_ERR = 2
 STS_LOCAL_PROT_ERR = 3
 STS_LOCAL_ACC_ERR = 7
 STS_REMOTE_ACC_ERR = 9
+STS_RNR_RETRY_EXCEEDED = 12
 
 RECV_OP_SEND = 0
 RECV_OP_SEND_INV = 1
@@ -784,6 +786,11 @@ class IonicDriver(EthQueueMixin):
         address out of; it goes in the scratch page, which stands in for
         the driver's DMA-mapped header buffer.
         """
+        body = self._modify_qp_body(qp_id, attr_mask, state, qkey_dest_qpn, hdr)
+        return self.admin(ADMIN_MODIFY_QP, bytes(body))[0]
+
+    def _modify_qp_body(self, qp_id, attr_mask, state, qkey_dest_qpn, hdr):
+        """The body of a MODIFY_QP, as modify_qp() describes it."""
         body = bytearray(60)
         if hdr:
             if len(hdr) > 255:
@@ -797,10 +804,17 @@ class IonicDriver(EthQueueMixin):
         struct.pack_into("<I", body, 16, qkey_dest_qpn)
         body[39] = state
         struct.pack_into("<I", body, 56, qp_id | 1 << 24)
-        return self.admin(ADMIN_MODIFY_QP, bytes(body))[0]
+        return body
 
-    def connect_qp(self, qp, dest_qpn, hdr):
-        """Take one QP through INIT, RTR and RTS, pointed at @dest_qpn."""
+    def connect_qp(self, qp, dest_qpn, hdr, rnr_retry=None):
+        """Take one QP through INIT, RTR and RTS, pointed at @dest_qpn.
+
+        RTS sets the RNR retry count to @rnr_retry, unless it is None. It
+        goes in the high nibble of the retry byte, as the driver puts it.
+        """
+        rts_mask = QP_STATE | QP_SQ_PSN
+        if rnr_retry is not None:
+            rts_mask |= QP_RNR_RETRY
         steps = (
             (QP_STATE, QPS_INIT, 0, None),
             (
@@ -809,10 +823,13 @@ class IonicDriver(EthQueueMixin):
                 dest_qpn,
                 hdr,
             ),
-            (QP_STATE | QP_SQ_PSN, QPS_RTS, 0, None),
+            (rts_mask, QPS_RTS, 0, None),
         )
         for mask, state, qkey_dest, template in steps:
-            status = self.modify_qp(qp.id, mask, state, qkey_dest, template)
+            body = self._modify_qp_body(qp.id, mask, state, qkey_dest, template)
+            if mask & QP_RNR_RETRY:
+                body[25] = rnr_retry << 4
+            status = self.admin(ADMIN_MODIFY_QP, bytes(body))[0]
             if status != 0:
                 raise DeviceError(
                     f"connecting QP {qp.id} to {dest_qpn}: state {state} "

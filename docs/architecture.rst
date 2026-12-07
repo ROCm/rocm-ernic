@@ -1226,10 +1226,24 @@ its own. Two parts of RoCE's error handling are imitated:
   posted a receive, the message stays queued and is retried on
   later passes for up to 5 seconds, then fails with an
   RNR-retry-exceeded status. Later messages for the same QP wait
-  behind it, so SENDs aren't reordered. If the SENDs waiting,
+  behind it, so SENDs aren't reordered. A requester whose RNR
+  retry count is 7, which IB defines as retrying without limit
+  (nvme-rdma's and nvmet-rdma's), marks its SENDs, and those wait
+  for as long as it takes. Every 5 seconds the node holding one
+  sends the requester an RNR NAK, which puts back the 30-second
+  timeout of the request, and of the requests its QP sent after
+  it, which wait behind it, as a real requester retries them
+  all. The requester answers each NAK: that it is still waiting,
+  or, if it no longer has the request, with a cancel, which
+  drops the SEND. It also sends a cancel unasked when it flushes,
+  destroys or times out such a SEND, so the SEND isn't delivered
+  after the guest was told it failed. A requester that answers
+  no NAK for 30 seconds is taken for gone, and the SEND fails.
+  Other finite counts all get 5 seconds. If the SENDs waiting,
   and what waits behind them, fill the queue and keep another
-  message out, they get half a second, not 5 (see
-  `When a Node Falls Behind`_).
+  message out, they get half a second, whatever their count (see
+  `When a Node Falls Behind`_). A SEND to a QP of the same
+  device waits the same way, on its send queue.
 - **Lost peer.** A request whose reply never arrives completes
   with a retry-exceeded error after 30 seconds, so a peer that
   dies after accepting a request doesn't wedge the guest's send
@@ -1287,7 +1301,8 @@ what is ahead of it, unless:
   receive thread is waiting to queue for half a second, the main
   loop stops waiting for the guest's receives: those still
   without one fail with RNR-retry-exceeded at once, as they would
-  have after 5 seconds, and the queue empties. Otherwise a guest
+  have after 5 seconds, and the queue empties. That includes
+  those whose requester retries RNR without limit. Otherwise a guest
   that falls behind on its receives would keep the connection
   unread past its peer's send timeout, costing it the
   connection, and the heartbeats and other QPs' traffic on it.
@@ -1380,7 +1395,10 @@ NVMe over Fabrics
   RAM. It moves data through the keyed SGL in the
   command (the guest's rkey, usually from a fast registration
   just before), and the response capsule is delivered into the
-  guest's next posted receive.
+  guest's next posted receive. A command that arrives with no
+  receive posted for its response waits, unexecuted, on the
+  guest's send queue until one is, as a real target's RNR NAKs
+  would hold it, so no response is lost.
 
 The guest needs a static neighbor entry for the target address,
 because nothing answers ARP for it. See :doc:`nvmeof`.

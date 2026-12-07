@@ -188,6 +188,12 @@ struct ionic_adminq_ctx {
         uint32_t qpn;
         bool dest_set;
         uint32_t dest_qp_id;
+        /* MODIFY_QP's retry and RNR retry counts, RNR timer and retry
+         * timeout, for QUERY_QP to report; 0 until set */
+        uint8_t retry_cnt;
+        uint8_t rnr_retry;
+        uint8_t rnr_timer;
+        uint8_t retry_timeout;
         bool sq_cmb;            /* SQ is in CMB */
         bool rq_cmb;            /* RQ is in CMB */
         uint64_t sq_cmb_offset; /* byte offset within cmb_buf */
