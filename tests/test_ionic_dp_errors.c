@@ -3684,6 +3684,7 @@ static const char *rf_gone(struct ionic_datapath *dp, bool destroy)
     return rf_dropped(dp);
 }
 
+/* Play @scenario: NULL if the data path did what it should, else why not */
 static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
 {
     struct ionic_wire_hdr h;
@@ -3691,6 +3692,8 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
     const char *why;
 
     switch (scenario) {
+    /* QP_B is on this device: at 7 the SEND waits on QP_A's send queue for
+     * as long as it takes, at 6 it fails at RNR_RETRY_MS */
     case RF_LOCAL:
         rf_send(dp, 7);
         poll_at(dp, T0 + RNR_RETRY_MS);
@@ -3703,6 +3706,7 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
         rf_send(dp, 6);
         poll_at(dp, T0 + RNR_RETRY_MS);
         return cq_has_error(dp) ? NULL : "the SEND didn't fail";
+    /* QP_B is on node 1: only a SEND at 7 carries IONIC_WIRE_F_RNR_FOREVER */
     case RF_FLAG:
         remote(dp, QP_B);
         rf_send(dp, 7);
@@ -3717,6 +3721,8 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
         return g_nwire == 2 && rf_hdr(0).flags == 0 && rf_hdr(1).flags == 0
                    ? NULL
                    : "the SEND or the WRITE was marked";
+    /* The held SEND outlives RNR_RETRY_MS, with its first NAK sent at
+     * DP_RNR_NAK_MS and none before */
     case RF_HELD:
         rf_held(dp);
         poll_at(dp, T0 + DP_RNR_NAK_MS - 1);
@@ -3729,6 +3735,9 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
             return "the SEND wasn't held, with one RNR NAK to node 1";
         }
         return rf_deliver(dp);
+    /* NAK rounds, each answered, past PENDING_MS: neither the SEND nor, in
+     * RF_BEHIND, a WRITE QP_A sent after it times out, and each completes
+     * once QP_B has a receive */
     case RF_NAK:
         rf_held(dp);
         why = rf_rounds(dp, PEER_NODE, T0 + PENDING_MS + (2 * DP_RNR_NAK_MS));
@@ -3759,8 +3768,11 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
                    ? NULL
                    : "the SEND, its receive and the WRITE didn't all "
                      "complete, without error, once a receive was posted";
+    /* NAKs that go unanswered, or whose answers come from node 2, leave
+     * node 1 to take the SEND for gone at DP_RNR_ORPHAN_MS */
     case RF_ORPHAN:
         rf_held(dp);
+        /* Each NAK is dropped rather than fed back in, so none is answered */
         for (uint64_t t = T0 + DP_RNR_NAK_MS;
              t <= T0 + DP_RNR_ORPHAN_MS - DP_RNR_NAK_MS; t += DP_RNR_NAK_MS) {
             poll_at(dp, t);
@@ -3774,6 +3786,8 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
         rf_held(dp);
         why = rf_rounds(dp, OTHER_NODE, T0 + DP_RNR_ORPHAN_MS - DP_RNR_NAK_MS);
         return why ? why : rf_orphaned(dp);
+    /* QP_A times its request out, or is flushed or destroyed: it cancels a
+     * SEND sent at 7, and sends nothing for one at 6 */
     case RF_TIMED_OUT:
         return rf_timed_out(dp, true);
     case RF_TIMED_OUT_FINE:
@@ -3785,8 +3799,11 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
     case RF_STALE_NAK:
         rf_held(dp);
         ionic_datapath_flush_qp(dp, QP_A);
+        /* The flush's RNR_CANCEL is lost, so the next NAK must get one */
         g_nwire = 0;
         return rf_cancel(dp, T0 + DP_RNR_NAK_MS);
+    /* Node 1's NAK arrives as from node 2, which holds no SEND of QP_A's:
+     * QP_A tells node 2 to drop it, and its request still times out */
     case RF_OTHER_NAK:
         rf_held(dp);
         poll_at(dp, T0 + DP_RNR_NAK_MS);
@@ -3804,6 +3821,8 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
         poll_at(dp, T0 + PENDING_MS + 1);
         return cq_has_error(dp) ? NULL
                                 : "node 2's RNR NAK put the deadline back";
+    /* An RNR_CANCEL built from the SEND's own header, but from node 2 or
+     * with a bad magic: node 1 ignores it, and still delivers the SEND */
     case RF_OTHER_CANCEL:
     case RF_BAD_MAGIC:
     default:
