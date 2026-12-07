@@ -416,7 +416,9 @@ struct dp_sge_list {
  */
 struct dp_pending {
     bool valid;
-    uint32_t req_id;
+    /* When it was sent, from ionic_datapath.next_req_id, which never wraps */
+    uint64_t seq;
+    uint32_t req_id; /* what the wire calls it: @seq's low 32 bits */
     uint32_t qp_id;
     uint64_t wqe_id;
     uint32_t msn;
@@ -517,7 +519,7 @@ struct ionic_datapath {
     /* Mesh state.  local_node is UINT32_MAX until a mesh backend is
      * attached, which keeps every peer local for loopback runs. */
     uint32_t local_node;
-    uint32_t next_req_id;
+    uint64_t next_req_id;  /* the last pending request's seq */
     uint32_t next_mesh_id; /* the last QP registered's mesh_id */
     struct dp_pending pending[MAX_PENDING];
 

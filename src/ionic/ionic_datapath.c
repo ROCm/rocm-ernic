@@ -2413,7 +2413,8 @@ static struct dp_pending *pending_alloc(struct ionic_datapath *dp)
         if (!dp->pending[i].valid) {
             memset(&dp->pending[i], 0, sizeof(dp->pending[i]));
             dp->pending[i].valid = true;
-            dp->pending[i].req_id = ++dp->next_req_id;
+            dp->pending[i].seq = ++dp->next_req_id;
+            dp->pending[i].req_id = (uint32_t)(dp->pending[i].seq & UINT32_MAX);
             dp->pending[i].deadline_ms = ionic_dp_now_ms(dp) + PENDING_MS;
             return &dp->pending[i];
         }
@@ -2603,10 +2604,11 @@ static void pending_rnr_hold(struct ionic_datapath *dp,
     for (int i = 0; i < MAX_PENDING; i++) {
         struct dp_pending *e = &dp->pending[i];
 
-        /* req_ids count up, and wrap: e came after p, or is p, if its id is
-         * less than half the range on from p's */
+        /* By seq, not req_id: other QPs' requests can take req_id half way
+         * round while p is held, past which comparing req_ids would put what
+         * came after p before it */
         if (e->valid && e->qp_id == p->qp_id && e->dest_node == p->dest_node &&
-            e->req_id - p->req_id < UINT32_C(0x80000000)) {
+            e->seq >= p->seq) {
             e->deadline_ms = deadline;
         }
     }
@@ -4438,10 +4440,9 @@ static bool inmsg_is_rnr_answer(const struct dp_inmsg *m)
 
 /*
  * The SEND that @answer (inmsg_is_rnr_answer()) names on the list from
- * @head, where a pass put it for want of a receive, with the message before
- * it in *@prev; or NULL if it isn't there: delivered or failed since, or
- * never held.  Only a SEND from the node the answer came from, that it
- * marked to wait without limit, is found.
+ * @head, with the message before it in *@prev; or NULL if it isn't there:
+ * delivered or failed since, or never sent.  Only a SEND from the node the
+ * answer came from, that it marked to wait without limit, is found.
  */
 static struct dp_inmsg *inmsg_find_held(struct dp_inmsg *head,
                                         const struct dp_inmsg *answer,
@@ -4457,6 +4458,61 @@ static struct dp_inmsg *inmsg_find_held(struct dp_inmsg *head,
         }
     }
     return NULL;
+}
+
+/*
+ * Take the requesters' answers (inmsg_is_rnr_answer()) off @list, which a
+ * pass has taken off the queue, apply each to the SEND it names there, and
+ * free them, adding what is freed to *@done and *@done_bytes.  Before the
+ * pass tries anything on @list, which holds the SENDs ahead of their
+ * answers: a SEND its requester has cancelled must not be delivered because
+ * a receive was posted before the pass reached the cancel, nor one whose
+ * requester is still waiting be taken for gone before it reaches the
+ * RNR_WAITING.
+ */
+static void dp_rx_apply_answers(struct dp_inmsg **list, uint64_t now,
+                                uint32_t *done, size_t *done_bytes)
+{
+    struct dp_inmsg *answers = NULL;
+    struct dp_inmsg **answers_tail = &answers;
+    struct dp_inmsg **link = list;
+
+    /* In the order they came, should a requester send both */
+    while (*link) {
+        struct dp_inmsg *m = *link;
+
+        if (inmsg_is_rnr_answer(m)) {
+            *link = m->next;
+            m->next = NULL;
+            *answers_tail = m;
+            answers_tail = &m->next;
+        } else {
+            link = &m->next;
+        }
+    }
+
+    while (answers) {
+        struct dp_inmsg *m = answers;
+        struct dp_inmsg *prev;
+        struct dp_inmsg *held = inmsg_find_held(*list, m, &prev);
+
+        answers = m->next;
+        if (held && m->buf[IONIC_WIRE_OP_OFF] == IONIC_WIRE_RNR_WAITING) {
+            held->rnr_heard_ms = now;
+        } else if (held) {
+            if (prev) {
+                prev->next = held->next;
+            } else {
+                *list = held->next;
+            }
+            (*done)++;
+            *done_bytes += held->len;
+            dp_inmsg_free(held);
+        }
+        (*done)++;
+        *done_bytes += m->len;
+        dp_inmsg_free(m);
+    }
 }
 
 bool ionic_datapath_has_work(struct ionic_datapath *dp)
@@ -4505,6 +4561,28 @@ static void dp_rx_rnr_nak(struct ionic_datapath *dp, const struct dp_inmsg *m)
     ionic_dp_wire_hdr_get(&h, m->buf);
     dp_wire_reply(dp, m->src_node, IONIC_WIRE_RNR_NAK, &h, IONIC_STS_OK, NULL,
                   0);
+}
+
+/*
+ * Fail @m, a SEND held for want of a receive whose requester has answered no
+ * RNR NAK for DP_RNR_ORPHAN_MS, without trying to deliver it: a receive
+ * posted since must not take a SEND no one is waiting for.  The failure goes
+ * to the requester in case it is still there and only its answers were lost.
+ */
+static void dp_rx_rnr_orphan(struct ionic_datapath *dp,
+                             const struct dp_inmsg *m)
+{
+    struct ionic_wire_hdr h;
+
+    if (ionic_dp_log_ok(dp, &dp->log_rnr_orphan, "requesters taken for gone")) {
+        vfu_log(dp->vfu_ctx, LOG_WARNING,
+                "ionic_datapath: node %u has answered no RNR NAK for its SEND "
+                "to QP %u in %u ms, and is taken for gone",
+                m->src_node, inmsg_dst_qp(m), DP_RNR_ORPHAN_MS);
+    }
+    ionic_dp_wire_hdr_get(&h, m->buf);
+    dp_wire_reply(dp, m->src_node, IONIC_WIRE_ACK, &h,
+                  IONIC_STS_RNR_RETRY_EXCEEDED, NULL, 0);
 }
 
 /*
@@ -4575,9 +4653,9 @@ void ionic_datapath_poll(struct ionic_datapath *dp)
      * from running out, and that of what its QP sent after it, which waits
      * behind it here.  The requester answers each NAK: with an RNR_WAITING,
      * or, if it no longer wants the SEND, an RNR_CANCEL, which drops it.
-     * Either finds the SEND on @defer, where an earlier part of the pass put
-     * it.  A requester that answers none for DP_RNR_ORPHAN_MS is taken for
-     * gone, and the SEND fails.
+     * dp_rx_apply_answers() applies them before anything is tried.  A
+     * requester that answers none for DP_RNR_ORPHAN_MS is taken for gone,
+     * and the SEND fails.
      */
     struct dp_inmsg *defer_head = NULL;
     struct dp_inmsg *defer_tail = NULL;
@@ -4596,37 +4674,12 @@ void ionic_datapath_poll(struct ionic_datapath *dp)
                 queued, queued_bytes, now - dp->rx_crowded_ms);
     }
 
+    dp_rx_apply_answers(&list, now, &done, &done_bytes);
+
     while (list) {
         struct dp_inmsg *m = list;
         list = m->next;
         m->next = NULL;
-
-        if (inmsg_is_rnr_answer(m)) {
-            struct dp_inmsg *prev;
-            struct dp_inmsg *held = inmsg_find_held(defer_head, m, &prev);
-
-            if (held && m->buf[IONIC_WIRE_OP_OFF] == IONIC_WIRE_RNR_WAITING) {
-                held->rnr_heard_ms = now;
-            } else if (held) {
-                if (prev) {
-                    prev->next = held->next;
-                } else {
-                    defer_head = held->next;
-                }
-                if (defer_tail == held) {
-                    defer_tail = prev;
-                }
-                kept--;
-                kept_bytes -= held->len;
-                done++;
-                done_bytes += held->len;
-                dp_inmsg_free(held);
-            }
-            done++;
-            done_bytes += m->len;
-            dp_inmsg_free(m);
-            continue;
-        }
 
         bool blocked = false;
         if (!inmsg_is_response(m)) {
@@ -4646,17 +4699,17 @@ void ionic_datapath_poll(struct ionic_datapath *dp)
             }
 
             bool forever = inmsg_rnr_forever(m);
-            bool wait =
-                !give_up && (forever ? now - m->rnr_heard_ms < DP_RNR_ORPHAN_MS
-                                     : now - m->first_try_ms < RNR_RETRY_MS);
-            if (forever && !give_up && !wait &&
-                ionic_dp_log_ok(dp, &dp->log_rnr_orphan,
-                                "requesters taken for gone")) {
-                vfu_log(dp->vfu_ctx, LOG_WARNING,
-                        "ionic_datapath: node %u has answered no RNR NAK for "
-                        "its SEND to QP %u in %u ms, and is taken for gone",
-                        m->src_node, inmsg_dst_qp(m), DP_RNR_ORPHAN_MS);
+            if (forever && !give_up &&
+                now - m->rnr_heard_ms >= DP_RNR_ORPHAN_MS) {
+                dp_rx_rnr_orphan(dp, m);
+                done++;
+                done_bytes += m->len;
+                dp_inmsg_free(m);
+                continue;
             }
+
+            bool wait =
+                !give_up && (forever || now - m->first_try_ms < RNR_RETRY_MS);
             if (dp_handle_wire(dp, m->src_node, m->buf, m->len, wait)) {
                 done++;
                 done_bytes += m->len;

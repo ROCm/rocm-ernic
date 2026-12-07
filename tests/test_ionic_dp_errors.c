@@ -3345,7 +3345,8 @@ static void pt_fill(struct ionic_datapath *dp, int free_slots)
 
         memset(p, 0, sizeof(*p));
         p->valid = true;
-        p->req_id = ++dp->next_req_id;
+        p->seq = ++dp->next_req_id;
+        p->req_id = (uint32_t)(p->seq & UINT32_MAX);
         p->qp_id = QP_C;
         p->deadline_ms = T0 + PENDING_MS;
         p->dest_node = OTHER_NODE;
@@ -3498,11 +3499,15 @@ enum rf_scenario {
     RF_HELD,           /* the SEND held past RNR_RETRY_MS, then a receive */
     RF_NAK,            /* held past PENDING_MS, each NAK answered */
     RF_BEHIND,         /* a WRITE behind it, past PENDING_MS */
+    RF_BEHIND_WRAP,    /* the same, 2^31 req_ids after the SEND */
     RF_ORPHAN,         /* no NAK answered, until DP_RNR_ORPHAN_MS */
+    RF_ORPHAN_RECV,    /* the same, a receive posted at DP_RNR_ORPHAN_MS */
+    RF_LATE_WAITING,   /* only the last answer arrives, at DP_RNR_ORPHAN_MS */
     RF_OTHER_WAITING,  /* each NAK answered, but from node 2 */
     RF_TIMED_OUT,      /* the SEND lost, and QP_A's request timing out */
     RF_TIMED_OUT_FINE, /* the same at RNR retry 6 */
     RF_FLUSHED,        /* QP_A flushed while it is held */
+    RF_CANCEL_LATE,    /* the same, a receive posted before the cancel's pass */
     RF_DESTROYED,      /* QP_A destroyed while it is held */
     RF_STALE_NAK,      /* QP_A flushed, and its cancel lost */
     RF_OTHER_NAK,      /* an RNR NAK from node 2 */
@@ -3623,13 +3628,17 @@ static const char *rf_rounds(struct ionic_datapath *dp, uint32_t from,
 /*
  * The held SEND, its NAKs answered by no one QP_B's node listens to, is
  * still held at DP_RNR_ORPHAN_MS - 1, and fails at DP_RNR_ORPHAN_MS: QP_A
- * hears of it, and a receive posted after isn't taken.
+ * hears of it, and a receive posted after isn't taken, nor, if @recv, one
+ * posted just before.
  */
-static const char *rf_orphaned(struct ionic_datapath *dp)
+static const char *rf_orphaned(struct ionic_datapath *dp, bool recv)
 {
     poll_at(dp, T0 + DP_RNR_ORPHAN_MS - 1);
     if (g_nwire != 0 || dp->cq[CQ_ID].prod != 0) {
         return "the SEND was given up on before DP_RNR_ORPHAN_MS";
+    }
+    if (recv) {
+        post_recv(dp, QP_B, 256);
     }
     poll_at(dp, T0 + DP_RNR_ORPHAN_MS);
     if (!rf_sent(IONIC_WIRE_ACK, true, PEER_NODE) ||
@@ -3666,9 +3675,14 @@ static const char *rf_timed_out(struct ionic_datapath *dp, bool forever)
                : "no RNR_CANCEL naming the SEND went to node 1";
 }
 
-/* QP_A is flushed, or destroyed, while the SEND is held: its cancel goes at
- * once, and, fed back in, drops the SEND */
-static const char *rf_gone(struct ionic_datapath *dp, bool destroy)
+/*
+ * QP_A is flushed, or destroyed, while the SEND is held: its cancel goes at
+ * once, and, fed back in, drops the SEND.  If @recv_first, QP_B posts a
+ * receive after the cancel has come in and before a pass applies it, which
+ * the SEND, ahead of the cancel on the queue, mustn't take.
+ */
+static const char *rf_gone(struct ionic_datapath *dp, bool destroy,
+                           bool recv_first)
 {
     rf_held(dp);
     if (destroy) {
@@ -3680,8 +3694,75 @@ static const char *rf_gone(struct ionic_datapath *dp, bool destroy)
         return "no RNR_CANCEL went to node 1";
     }
     wire_feed(dp);
-    poll_at(dp, T0 + 1);
+    if (!recv_first) {
+        poll_at(dp, T0 + 1);
+    }
     return rf_dropped(dp);
+}
+
+/*
+ * The held SEND's NAKs reach QP_A, which answers each, but every answer is
+ * lost until the last, which comes in just before the pass at
+ * DP_RNR_ORPHAN_MS: that pass mustn't take QP_A for gone, but send the NAK
+ * then due.
+ */
+static const char *rf_late_waiting(struct ionic_datapath *dp)
+{
+    uint8_t msg[IONIC_WIRE_HDR_LEN];
+
+    for (uint64_t t = T0 + DP_RNR_NAK_MS;
+         t <= T0 + DP_RNR_ORPHAN_MS - DP_RNR_NAK_MS; t += DP_RNR_NAK_MS) {
+        poll_at(dp, t);
+        if (!rf_sent(IONIC_WIRE_RNR_NAK, true, PEER_NODE)) {
+            return "no RNR NAK came every DP_RNR_NAK_MS";
+        }
+        wire_feed(dp);
+        poll_at(dp, t);
+        if (!rf_sent(IONIC_WIRE_RNR_WAITING, false, PEER_NODE)) {
+            return "QP_A didn't answer an RNR NAK with RNR_WAITING";
+        }
+        memcpy(msg, g_wire[0], sizeof(msg));
+        g_nwire = 0;
+    }
+    mesh_recv(msg, sizeof(msg));
+    poll_at(dp, T0 + DP_RNR_ORPHAN_MS);
+    if (!rf_sent(IONIC_WIRE_RNR_NAK, true, PEER_NODE)) {
+        return "the SEND was taken for gone with an answer queued";
+    }
+    return rf_deliver(dp);
+}
+
+/*
+ * QP_A sends the held SEND, and a WRITE behind it; if @wrap, 2^31 requests
+ * from other QPs come between them.  The NAKs put back both requests'
+ * deadlines, past PENDING_MS, and all complete once QP_B has a receive.
+ */
+static const char *rf_behind(struct ionic_datapath *dp, bool wrap)
+{
+    const char *why;
+
+    remote(dp, QP_B);
+    rf_send(dp, 7);
+    if (wrap) {
+        dp->next_req_id += UINT64_C(0x80000000);
+    }
+    post_send(dp, QP_A, &WRITE_OK);
+    wire_feed(dp);
+    poll_at(dp, T0);
+    why = rf_rounds(dp, PEER_NODE, T0 + PENDING_MS + (2 * DP_RNR_NAK_MS));
+    if (why) {
+        return why;
+    }
+    if (dp->cq[CQ_ID].prod != 0) {
+        return "the SEND or the WRITE behind it completed while held";
+    }
+    post_recv(dp, QP_B, 256);
+    poll_at(dp, g_now_ms + 1);
+    pump(dp);
+    return dp->cq[CQ_ID].prod == 3 && !cq_has_error(dp)
+               ? NULL
+               : "the SEND, its receive and the WRITE didn't all "
+                 "complete, without error, once a receive was posted";
 }
 
 /* Play @scenario: NULL if the data path did what it should, else why not */
@@ -3749,28 +3830,14 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
         }
         return rf_deliver(dp);
     case RF_BEHIND:
-        remote(dp, QP_B);
-        rf_send(dp, 7);
-        post_send(dp, QP_A, &WRITE_OK);
-        wire_feed(dp);
-        poll_at(dp, T0);
-        why = rf_rounds(dp, PEER_NODE, T0 + PENDING_MS + (2 * DP_RNR_NAK_MS));
-        if (why) {
-            return why;
-        }
-        if (dp->cq[CQ_ID].prod != 0) {
-            return "the SEND or the WRITE behind it completed while held";
-        }
-        post_recv(dp, QP_B, 256);
-        poll_at(dp, g_now_ms + 1);
-        pump(dp);
-        return dp->cq[CQ_ID].prod == 3 && !cq_has_error(dp)
-                   ? NULL
-                   : "the SEND, its receive and the WRITE didn't all "
-                     "complete, without error, once a receive was posted";
+        return rf_behind(dp, false);
+    case RF_BEHIND_WRAP:
+        return rf_behind(dp, true);
     /* NAKs that go unanswered, or whose answers come from node 2, leave
-     * node 1 to take the SEND for gone at DP_RNR_ORPHAN_MS */
+     * node 1 to take the SEND for gone at DP_RNR_ORPHAN_MS, unless an
+     * answer is queued by then */
     case RF_ORPHAN:
+    case RF_ORPHAN_RECV:
         rf_held(dp);
         /* Each NAK is dropped rather than fed back in, so none is answered */
         for (uint64_t t = T0 + DP_RNR_NAK_MS;
@@ -3781,11 +3848,14 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
             }
             g_nwire = 0;
         }
-        return rf_orphaned(dp);
+        return rf_orphaned(dp, scenario == RF_ORPHAN_RECV);
+    case RF_LATE_WAITING:
+        rf_held(dp);
+        return rf_late_waiting(dp);
     case RF_OTHER_WAITING:
         rf_held(dp);
         why = rf_rounds(dp, OTHER_NODE, T0 + DP_RNR_ORPHAN_MS - DP_RNR_NAK_MS);
-        return why ? why : rf_orphaned(dp);
+        return why ? why : rf_orphaned(dp, false);
     /* QP_A times its request out, or is flushed or destroyed: it cancels a
      * SEND sent at 7, and sends nothing for one at 6 */
     case RF_TIMED_OUT:
@@ -3793,9 +3863,11 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
     case RF_TIMED_OUT_FINE:
         return rf_timed_out(dp, false);
     case RF_FLUSHED:
-        return rf_gone(dp, false);
+        return rf_gone(dp, false, false);
+    case RF_CANCEL_LATE:
+        return rf_gone(dp, false, true);
     case RF_DESTROYED:
-        return rf_gone(dp, true);
+        return rf_gone(dp, true, false);
     case RF_STALE_NAK:
         rf_held(dp);
         ionic_datapath_flush_qp(dp, QP_A);
@@ -3880,12 +3952,28 @@ static void check_rnr_forever(void)
          "the NAKs keep the WRITE's request from timing out too; both "
          "complete once a receive is posted",
          RF_BEHIND},
+        {"corner",
+         "the same, with 2^31 requests from other QPs between the SEND and "
+         "the WRITE",
+         "req_id's wrap doesn't stop the NAKs keeping the WRITE's request "
+         "from timing out",
+         RF_BEHIND_WRAP},
         {"boundary",
          "the SEND held, its NAKs lost, at DP_RNR_ORPHAN_MS - 1 and "
          "DP_RNR_ORPHAN_MS",
          "still held, then fails with RNR-retry-exceeded, and no later "
          "receive takes it",
          RF_ORPHAN},
+        {"corner",
+         "the same, with a receive posted just before the pass at "
+         "DP_RNR_ORPHAN_MS",
+         "the SEND fails with RNR-retry-exceeded rather than take it",
+         RF_ORPHAN_RECV},
+        {"corner",
+         "QP_A's answers to the NAKs lost but the last, which comes in just "
+         "before the pass at DP_RNR_ORPHAN_MS",
+         "the SEND is still held, and delivered once a receive is posted",
+         RF_LATE_WAITING},
         {"corner", "each NAK answered with RNR_WAITING, but from node 2",
          "the answers don't count: the SEND fails at DP_RNR_ORPHAN_MS",
          RF_OTHER_WAITING},
@@ -3895,6 +3983,10 @@ static void check_rnr_forever(void)
          RF_TIMED_OUT_FINE},
         {"positive", "QP_A flushed while its SEND is held",
          "an RNR_CANCEL goes at once, and drops the SEND", RF_FLUSHED},
+        {"corner",
+         "the same, with QP_B posting a receive after the RNR_CANCEL comes "
+         "in and before a pass applies it",
+         "the SEND is dropped, not delivered into the receive", RF_CANCEL_LATE},
         {"positive", "QP_A destroyed while its SEND is held",
          "an RNR_CANCEL goes at once, and drops the SEND", RF_DESTROYED},
         {"positive", "QP_A flushed, and that RNR_CANCEL lost",
