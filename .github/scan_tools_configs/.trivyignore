@@ -1,6 +1,7 @@
-# Copyright Advanced Micro Devices, Inc.
-# SPDX-License-Identifier: MIT
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # Reference: https://trivy.dev/latest/docs/configuration/filtering/#trivyignore
 #
 # One vulnerability, misconfiguration, or secret rule ID per line.

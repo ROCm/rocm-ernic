@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the ionic emulator's CQ arm semantics.
  *
@@ -18,12 +23,6 @@
  * The CQ state is private to ionic_datapath.c, so the test reaches it through
  * ionic_datapath_priv.h, and the event callback is counted in-process instead
  * of reaching a real vfio-user context.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <inttypes.h>

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * libFuzzer harness for the ionic admin-queue CREATE_QP command with the
  * CMB/EXPDB priv_flags: IONIC_QPF_SQ_CMB and IONIC_QPF_RQ_CMB.
@@ -29,12 +34,6 @@
  * LLVMFuzzerInitialize() runs a seed table on every startup; a failing
  * seed aborts before fuzzing starts.  With FUZZ_EMIT_SEEDS=1 it writes
  * a corpus in the current directory.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <fcntl.h>

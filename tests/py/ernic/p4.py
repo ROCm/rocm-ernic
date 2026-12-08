@@ -1,3 +1,7 @@
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """The P4 control surface: ionic device commands 70, 71 and 72.
 
 Upstream's pds_fwctl opcodes with rocm-ernic's own wire format; see
@@ -9,10 +13,6 @@ Its own module rather than more of ionic.py, which is already exactly at
 pylint's ceiling for one file. These take the driver as their first
 argument rather than being mixed into it, so reaching the P4 surface
 costs ionic.py nothing at all.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import collections

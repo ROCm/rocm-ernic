@@ -576,19 +576,27 @@ license is listed in `LICENSE.md` and installed with the server
 
 ## Copyright lines
 
-AMD copyright lines carry no year; don't add or "update" one. By
-license:
+Our files are MIT. Each starts with this comment block, exactly, in the
+file's comment syntax, before anything else but a line that must come
+first (a shebang, a Dockerfile `# syntax=` directive):
 
-- **MIT** (`CMakeLists.txt`, `flake.nix`, `cmake/`, `docs/`, `ansible/`,
-  `ci/`, `.github/`, `prometheus/`, `udev/`, `scripts/`, `service/`,
-  `tools/`, `nix/` except `nix/analysis/fuzz/`, and `shared/` headers),
-  matching `LICENSE.md`:
-  `Copyright (c) Advanced Micro Devices, Inc. All rights reserved.`
-- **GPL** (`src/`, `tests/`, `nix/analysis/fuzz/`):
-  `Copyright (C) Advanced Micro Devices, Inc.` (capital `(C)`, no "All
-  rights reserved"), then the QEMU GPL boilerplate.
+```c
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+```
 
-Leave third-party copyright lines exactly as they are, years included.
+A script's is `#` lines (`# Copyright ...`, `#`, `# SPDX-...`), an
+`.rst` file's `..` lines, and a Markdown file's an HTML comment. Any
+other comment at the top of the file, such as its description, goes in a
+separate block after it, and a Python module's docstring holds no
+notice. The copyright line carries no year; don't add or "update" one.
+
+The GPL files `LICENSE.md` lists (`src/pvrdma/`, `tests/test_write_imm.c`,
+the `drivers/ernic_p4/` kernel module) keep their notices as they are;
+don't convert them. Leave third-party copyright lines exactly as they
+are, years included.
 The READMEs in `third-party/` are ours, and MIT, with no notice.
 Patches under `ansible/files/patches/` take the licenses of the Linux
 ionic and rdma-core files they modify (see `LICENSE.md`); don't add a

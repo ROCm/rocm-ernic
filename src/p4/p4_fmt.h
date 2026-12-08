@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_fmt.h — the floating-point formats the P4 conversion extern moves
  * between
@@ -27,9 +32,6 @@
  *    sixteen encodings on finite values -- so a NaN saturates there too,
  *    sign preserved.  That is lossy and cannot be otherwise; a format with
  *    no NaN cannot carry one.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef P4_FMT_H

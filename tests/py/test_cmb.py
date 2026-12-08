@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """Drive the Controller Memory Buffer (CMB), BAR4, over vfio-user.
 
 The device has a CMB only when the server is started with --cmb. With
@@ -10,10 +14,6 @@ written there outlives a reset or the client that wrote it, whose
 mapping no longer reaches the next client's CMB. The device offers no
 express doorbell: it never sees a store through the mapping. Without a
 CMB, the device offers none anywhere a driver might look.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import argparse

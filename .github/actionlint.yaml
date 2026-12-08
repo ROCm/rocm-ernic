@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # actionlint configuration (https://github.com/rhysd/actionlint).
 
 # actionlint 1.7.12, the latest release, predates GitHub's Ubuntu 26.04

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Network Header Layouts
  *
@@ -11,9 +16,6 @@
  * laid over it would need a compiler extension to match the wire, so the
  * accessors in byteorder.h are the only sanctioned way to read and write
  * a field.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef NET_HEADERS_H

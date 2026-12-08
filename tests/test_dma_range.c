@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for ernic_dma_range_ok() in dma_range.h.
  *
@@ -12,12 +17,6 @@
  *
  * Table-driven, and deliberately heavy on the boundary: the last byte of
  * the address space has to pass, and one past it has to fail.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <inttypes.h>

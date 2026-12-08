@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # This role builds rdma-core with cmake/ninja and the ionic driver
 # with DKMS, but installs neither toolchain.  The `ionic` flavour
 # of the guest image bakes them in (packages/ionic.txt), which is why

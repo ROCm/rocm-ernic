@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Build ionic.ko + ionic_rdma.ko from patched
 # upstream kernel sources and register them with DKMS as the
 # ionic-ernic package.

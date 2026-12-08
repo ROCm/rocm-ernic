@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Memory the server shares with its vfio-user client by a file descriptor
  *
@@ -11,12 +16,6 @@
  * back, so ernic_shm_renew() gives the next client fresh pages under the
  * same descriptor number, and the old client keeps only pages nobody else
  * uses.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef ERNIC_SHM_H

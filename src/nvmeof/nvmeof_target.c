@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * nvmeof_target.c — in-process NVMe over Fabrics controller
  *
@@ -22,9 +27,6 @@
  * a shared mapping of a file when one is named.  Either way the bytes are
  * directly addressable, so reads and writes move data straight between
  * the mapping and guest memory with no bounce buffer.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <arpa/inet.h>

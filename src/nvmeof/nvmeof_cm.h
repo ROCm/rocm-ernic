@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * nvmeof_cm.h — in-process IB Communication Manager responder
  *
@@ -10,9 +15,6 @@
  *
  * Like nvmeof_target.c it touches neither guest memory nor the wire: MADs
  * in, MADs out, so the whole handshake is exercised in CTest.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef NVMEOF_CM_H

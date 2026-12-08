@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # push.sh
 #
 # Publishes a guest image build.sh made as an OCI artifact, which the

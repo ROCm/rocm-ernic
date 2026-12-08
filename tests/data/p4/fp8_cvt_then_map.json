@@ -108,7 +108,7 @@
       "id" : 0,
       "source_info" : {
         "filename" : "tests/data/p4/src/fp8_cvt_then_map.p4",
-        "line" : 66,
+        "line" : 68,
         "column" : 8,
         "source_fragment" : "D"
       },
@@ -158,7 +158,7 @@
           ],
           "source_info" : {
             "filename" : "tests/data/p4/src/fp8_cvt_then_map.p4",
-            "line" : 51,
+            "line" : 53,
             "column" : 8,
             "source_fragment" : "fp8.cvt(src_fmt, dst_fmt)"
           }
@@ -177,7 +177,7 @@
           ],
           "source_info" : {
             "filename" : "tests/data/p4/src/fp8_cvt_then_map.p4",
-            "line" : 52,
+            "line" : 54,
             "column" : 8,
             "source_fragment" : "fp8.map(op)"
           }
@@ -192,7 +192,7 @@
           ],
           "source_info" : {
             "filename" : "tests/data/p4/src/fp8_cvt_then_map.p4",
-            "line" : 53,
+            "line" : 55,
             "column" : 8,
             "source_fragment" : "mark_to_drop(s)"
           }
@@ -212,7 +212,7 @@
       "id" : 0,
       "source_info" : {
         "filename" : "tests/data/p4/src/fp8_cvt_then_map.p4",
-        "line" : 48,
+        "line" : 50,
         "column" : 8,
         "source_fragment" : "Ing"
       },
@@ -223,7 +223,7 @@
           "id" : 0,
           "source_info" : {
             "filename" : "tests/data/p4/src/fp8_cvt_then_map.p4",
-            "line" : 56,
+            "line" : 58,
             "column" : 10,
             "source_fragment" : "policy"
           },
@@ -264,7 +264,7 @@
       "id" : 1,
       "source_info" : {
         "filename" : "tests/data/p4/src/fp8_cvt_then_map.p4",
-        "line" : 64,
+        "line" : 66,
         "column" : 8,
         "source_fragment" : "Eg"
       },

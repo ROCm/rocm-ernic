@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Fault injection for the ionic emulator.
  *
@@ -34,12 +39,6 @@
  * timer, so the same guest workload gives the same fires.
  *
  * Every site hook costs one branch on a NULL pointer when no fault is set.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef IONIC_FAULT_H

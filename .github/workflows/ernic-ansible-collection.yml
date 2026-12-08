@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Sanity-check, lint and build the rocm.ernic Ansible collection,
 # and publish it as a GitHub release when an ernic-ansible-v<version>
 # tag is pushed.

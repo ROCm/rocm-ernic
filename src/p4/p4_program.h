@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_program.h — the loaded form of a bmv2 program
  *
@@ -10,9 +15,6 @@
  * Every array is fixed and capped.  Raising a cap later is a recompile;
  * lowering one breaks a program that used to load, so they are set
  * deliberately rather than discovered.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef P4_PROGRAM_H

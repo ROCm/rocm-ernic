@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # GPU passthrough path.  ROCm and the build tools come from the
 # guest image; only the rocm-xio build and load happen here.
 #

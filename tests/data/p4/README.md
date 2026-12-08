@@ -1,6 +1,10 @@
-# P4 bmv2 JSON test fixtures
-
+<!--
 Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+
+SPDX-License-Identifier: MIT
+-->
+
+# P4 bmv2 JSON test fixtures
 
 Upstream artifacts used as fixtures for the bmv2 JSON loader in
 `src/p4/p4_json.{c,h}`. Both are **verbatim** copies — do not edit them. If a

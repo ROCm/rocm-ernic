@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Build and install rdma-core.
 #
 # We use stock rdma-core, whose providers/ionic has been upstream
@@ -11,7 +11,6 @@
 # Rebuild whenever the inputs differ from what is installed, and
 # skip otherwise.  The build takes about seven minutes per guest,
 # so this is worth getting right.
-#
 ---
 # providers/ionic first shipped in rdma-core v61.
 - name: Assert rdma-core is new enough to carry providers/ionic

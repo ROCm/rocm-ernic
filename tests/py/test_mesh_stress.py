@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """Stress the TCP mesh with real server processes and no VM.
 
 Three kinds of pressure, all of them reachable from a hosted runner:
@@ -24,10 +28,6 @@ Three kinds of pressure, all of them reachable from a hosted runner:
 Every node is then held to a shutdown deadline, because the TCP backend
 is known to hang there, and to exiting with status 0, which is how a
 sanitizer report from a server process reaches this test.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import argparse

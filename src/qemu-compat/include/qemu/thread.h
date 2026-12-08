@@ -1,11 +1,11 @@
-/*
- * Stub for QEMU threading API
- * RDMA backend uses mutexes for thread safety
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
  */
 
 /*
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
+ * Stub for QEMU threading API
+ * RDMA backend uses mutexes for thread safety
  */
 
 #ifndef QEMU_THREAD_H

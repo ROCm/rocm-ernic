@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * fake_vfu.h — an in-process stand-in for the libvfio-user DMA and
  * interrupt calls the device code makes
@@ -19,12 +24,6 @@
  *
  * Interrupts are counted per vector rather than delivered, and log messages
  * are counted per level and the last few kept, for a test to check.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef FAKE_VFU_H

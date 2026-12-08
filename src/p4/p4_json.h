@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_json.h — loading a bmv2 JSON program
  *
@@ -18,9 +23,6 @@
  * `source_info`, `action_ids` and `force_arith`, none of which appear in
  * bmv2's own JSON_format.md, so a loader strict about unknown keys rejects
  * every real artifact.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef P4_JSON_H

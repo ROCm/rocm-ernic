@@ -1,12 +1,14 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * SipHash-2-4, a keyed hash for short inputs
  *
  * See ernic_siphash.h.  This follows the paper's description and the
  * reference implementation's structure: two compression rounds per
  * 8-byte block, four finalization rounds.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <stddef.h>

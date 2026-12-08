@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * pci_regs_dump.c - print the linux/pci_regs.h values the Python tests use
  *
@@ -5,12 +10,6 @@
  * offsets and fields from the header the server is built with rather than
  * from a copy. They run this, which prints each value they use as one
  * "NAME VALUE" line, VALUE in decimal (tests/py/ernic/pci.py).
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <inttypes.h>

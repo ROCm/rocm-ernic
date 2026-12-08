@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Clang thread-safety analysis annotations
  *
@@ -25,9 +30,6 @@
  * no other thread can see yet, or a read the field's comment explains is
  * safe without the lock, is wrapped in ROCM_ERNIC_WARN_THREAD_SAFETY_OFF and
  * _ON (shared/rocm-ernic-warnings.h), around as little as possible.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef QEMU_CLANG_TSA_H

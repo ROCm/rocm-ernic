@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """Flow control on the TCP mesh, with real server processes and no VM.
 
 A node's receive threads queue what its peers send for the main thread to
@@ -23,10 +27,6 @@ peers down rather than holding whatever they send:
 Every node is then held to a shutdown deadline, and to exiting with
 status 0, which is how a sanitizer report from a server process reaches
 this test.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import argparse

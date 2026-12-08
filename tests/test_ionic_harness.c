@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * test_ionic_harness.c — the ionic device end to end, in-process
  *
@@ -11,12 +16,6 @@
  * stack runs under every sanitizer CI builds.
  *
  * With no argument every group runs; with one, only the group it names.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <endian.h>

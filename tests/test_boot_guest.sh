@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # ci/boot-guest.sh, and ernicctl vm-launch and vm-stop through it, against
 # stand-ins for QEMU, ssh, cloud-localds and qemu-img: the QEMU command
 # line it builds, the per-boot key and the seed that authorizes it, the
 # wait for SSH and what happens when QEMU dies or the guest never answers,
 # the arguments it refuses, and what ernicctl records in its manifest.
-#
-# Copyright (C) Advanced Micro Devices, Inc.
-# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Usage: test_boot_guest.sh BOOT_GUEST ERNICCTL PYTHON
 #

@@ -1,14 +1,13 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Hash maps keyed by a 32-bit number or a GID, over uthash
  *
  * This is the only file that includes uthash.h, so its macros, which use
  * the GNU extension __typeof, expand nowhere else (see AGENTS.md).
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include "ernic_map.h"

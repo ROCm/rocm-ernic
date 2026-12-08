@@ -1,3 +1,7 @@
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """A vfio-user client, and the guest memory it shares with the device.
 
 This talks the vfio-user protocol to a real rocm-ernic process over its
@@ -11,10 +15,6 @@ the server in a DMA_MAP, so the server maps the same pages and a guest
 physical address is an offset from the region's base. That makes the real
 DMA path -- vfu_addr_to_sgl() and vfu_sgl_get() in the device code --
 run exactly as it does for a VM.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import array

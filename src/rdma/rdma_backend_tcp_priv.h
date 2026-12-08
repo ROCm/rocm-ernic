@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * rdma_backend_tcp_priv.h - TCP backend internals, for its files and tests
  *
@@ -6,13 +11,6 @@
  * rdma_backend_tcp.c and the tcp_*.c files beside it, and its unit tests
  * include this; the rest of the device reaches the backend through
  * rdma_backend_ops_tcp, and the mesh through its RdmaMeshOps.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- *
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef RDMA_BACKEND_TCP_PRIV_H

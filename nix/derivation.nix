@@ -73,7 +73,10 @@ pkgs.stdenv.mkDerivation {
   meta = with lib; {
     description = "Userspace emulated RDMA NIC for virtual machines";
     homepage = "https://github.com/ROCm/rocm-ernic";
-    license = licenses.mit;
+    license = [
+      licenses.mit
+      licenses.gpl2Plus
+    ];
     platforms = platforms.linux;
     mainProgram = "rocm-ernic";
   };

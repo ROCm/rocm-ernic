@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * NIC profile loader: ini text -> struct ionic_profile.  See ionic_profile.h.
  *
@@ -11,12 +16,6 @@
  * same: values may hold GKeyFile's escapes (\s, \n, \t, \r, \\), and a CR
  * is part of a line end only just before a '\n'.  Unlike GKeyFile, a value
  * must be ASCII, as every valid one is.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

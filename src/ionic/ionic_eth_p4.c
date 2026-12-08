@@ -1,10 +1,12 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_eth_p4.c — the P4 engine's attachment to the emulated NIC's ports
  *
  * See ionic_eth_p4.h.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "ionic/ionic_eth_p4.h"

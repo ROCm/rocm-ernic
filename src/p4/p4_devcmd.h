@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_devcmd.h — the guest's way in to the P4 engine
  *
@@ -38,9 +43,6 @@
  * explicitly sized and little-endian on the wire, every structure has a
  * _Static_assert on its size so that padding introduced by a later edit
  * fails the build, and every response is memset before it is filled.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef P4_DEVCMD_H

@@ -108,7 +108,7 @@
       "id" : 0,
       "source_info" : {
         "filename" : "tests/data/p4/src/fp8_convert.p4",
-        "line" : 84,
+        "line" : 86,
         "column" : 8,
         "source_fragment" : "D"
       },
@@ -154,7 +154,7 @@
           ],
           "source_info" : {
             "filename" : "tests/data/p4/src/fp8_convert.p4",
-            "line" : 70,
+            "line" : 72,
             "column" : 8,
             "source_fragment" : "fp8.cvt(src_fmt, dst_fmt)"
           }
@@ -169,7 +169,7 @@
           ],
           "source_info" : {
             "filename" : "tests/data/p4/src/fp8_convert.p4",
-            "line" : 71,
+            "line" : 73,
             "column" : 8,
             "source_fragment" : "mark_to_drop(s)"
           }
@@ -189,7 +189,7 @@
       "id" : 0,
       "source_info" : {
         "filename" : "tests/data/p4/src/fp8_convert.p4",
-        "line" : 60,
+        "line" : 62,
         "column" : 8,
         "source_fragment" : "Ing"
       },
@@ -200,7 +200,7 @@
           "id" : 0,
           "source_info" : {
             "filename" : "tests/data/p4/src/fp8_convert.p4",
-            "line" : 74,
+            "line" : 76,
             "column" : 10,
             "source_fragment" : "policy"
           },
@@ -241,7 +241,7 @@
       "id" : 1,
       "source_info" : {
         "filename" : "tests/data/p4/src/fp8_convert.p4",
-        "line" : 82,
+        "line" : 84,
         "column" : 8,
         "source_fragment" : "Eg"
       },

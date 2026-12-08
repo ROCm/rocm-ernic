@@ -1,3 +1,7 @@
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """Test support for driving a rocm-ernic server from Python.
 
 The modules here stand in for a guest VM. They speak the vfio-user
@@ -19,8 +23,4 @@ hardware, and no root:
     a peer node or for a manager.
   * :mod:`ernic.pci` -- the config-space register offsets and fields,
     from ``linux/pci_regs.h`` rather than a copy.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """

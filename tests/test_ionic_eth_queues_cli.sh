@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # --eth-queues: range checks, and the rule that the flag beats every
 # --nic-profile layer, whichever order they are given in.  Each row runs
 # `rocm-ernic --print-profile` and checks the merged queues.eth, or that the
 # server refused to start.
-#
-# Copyright (C) Advanced Micro Devices, Inc.
-# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Exit 0 = pass, exit 1 = fail.
 

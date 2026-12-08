@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Statistics: the device's counters and the stats file
  *
@@ -18,9 +23,6 @@
  *
  * Main loop thread only.  Every function accepts a NULL @st and does
  * nothing, so code that counts can run in a unit test without one.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef ERNIC_STATS_H

@@ -1,7 +1,8 @@
-# shellcheck shell=bash
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
+
+# shellcheck shell=bash
 #
 # The body of run-loopback-exercise. run-loopback.nix replaces the @...@
 # placeholders with its arguments and wraps the result with

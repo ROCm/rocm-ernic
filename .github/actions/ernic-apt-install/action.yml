@@ -1,6 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
+
 name: Install apt packages
 description: >-
   apt-get install on a GitHub-hosted runner, with the packages it

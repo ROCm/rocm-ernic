@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_datapath_nvmeof.c — the data path's side of the NVMe-oF target
  *
@@ -6,9 +11,6 @@
  * command capsules on the RC QP the handshake bound; ionic_datapath.c hands
  * both here, and the replies go back into the guest's receive queues as
  * from a real peer.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <inttypes.h>

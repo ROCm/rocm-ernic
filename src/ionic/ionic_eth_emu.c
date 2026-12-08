@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_eth_emu.c — emulate enough of the ionic Ethernet admin protocol
  * for ionic.ko to probe successfully and register an auxiliary bus device,
@@ -24,9 +29,6 @@
  * etc.
  *   5. After adminq/notifyq init, ionic.ko calls ionic_auxbus_register() which
  *      creates the ionic.rdma auxiliary device -> ionic_rdma.ko probes it.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <inttypes.h>

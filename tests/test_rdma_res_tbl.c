@@ -1,5 +1,9 @@
-/*
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
  *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Unit tests for the resource manager in rdma_rm.c: its table allocator,
  * and the paths, error paths included, of the calls built on it.
  *
@@ -85,12 +89,6 @@
  * tables-full allocates from full tables, and alloc-refused allocates
  * before rdma_rm_init() and with nowhere to put the handle. The srq-* cases
  * cover an SRQ's life, through stubs of the backend's SRQ entry points.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

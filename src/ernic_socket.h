@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * The vfio-user socket's permissions.
  *
@@ -6,9 +11,6 @@
  * --socket-group.  These check and set that on the socket the server
  * created, and refuse one that anyone else could have put at its path.
  * Each prints why it failed to stderr.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef ERNIC_SOCKET_H

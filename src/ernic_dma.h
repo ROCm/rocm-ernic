@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ernic_dma.h - copying between host buffers and guest memory
  *
@@ -20,12 +25,6 @@
  * (5.3.1.4.1). The device holds its work while it may not, and these
  * refuse every transfer, so a path that misses the check still can't reach
  * guest memory.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef ERNIC_DMA_H

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_table.h — match-action table entries and the units that search them
  *
@@ -9,9 +14,6 @@
  * the ecosystem speaks and because the host-facing device commands are
  * meant to translate into the same record rather than into a second,
  * parallel way of saying the same thing.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef P4_TABLE_H

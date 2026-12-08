@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Unbind the GPUs listed in ernic_gpu_pci_devices from amdgpu and
 # hand them to vfio-pci, so ernicctl vm-launch can pass them into
 # the guests.

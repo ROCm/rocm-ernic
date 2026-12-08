@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """Drive the hardware statistics behind a guest's RDMA hw_counters.
 
 A guest's ``/sys/class/infiniband/<dev>/ports/1/hw_counters`` is built
@@ -17,10 +21,6 @@ name counters, and they name ones the device has always had.
 The buffers are filled with a guard byte first, so a device that writes
 past the length the command gave it is caught rather than hidden by a
 zeroed page.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import argparse

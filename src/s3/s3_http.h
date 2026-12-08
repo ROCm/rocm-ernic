@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * s3_http.h — the sliver of HTTP/1.1 an S3 control plane needs
  *
@@ -12,9 +17,6 @@
  * there is no chunked transfer coding, no trailers, no compression and
  * no pipelining beyond "parse one request, then tell the caller how many
  * bytes you consumed".
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef S3_HTTP_H

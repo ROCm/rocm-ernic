@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Render the env file the systemd unit and rocm-ernic-launcher
 # read, then restart the mesh cleanly.
 

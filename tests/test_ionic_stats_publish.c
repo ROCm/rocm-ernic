@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the ionic emulator's LIF statistics: what the datapath
  * counts, and when and where the block is written into guest memory.
@@ -9,12 +14,6 @@
  * ionic_eth_emu_priv.h, and backs guest memory with a plain buffer
  * (ionic_eth_emu_fakes.h), so each row drives the real devcmd, doorbell and
  * receive paths with no guest.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

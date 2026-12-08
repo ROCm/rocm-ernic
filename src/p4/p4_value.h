@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_value.h — the one shape every P4 operand takes
  *
@@ -9,9 +14,6 @@
  *
  * Header-only and inline: this is on the per-packet path, and both the
  * executor and the match units need it.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef P4_VALUE_H

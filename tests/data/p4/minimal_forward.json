@@ -116,7 +116,7 @@
       "id" : 0,
       "source_info" : {
         "filename" : "tests/data/p4/src/minimal_forward.p4",
-        "line" : 67,
+        "line" : 69,
         "column" : 8,
         "source_fragment" : "DeparserImpl"
       },
@@ -154,7 +154,7 @@
           ],
           "source_info" : {
             "filename" : "tests/data/p4/src/minimal_forward.p4",
-            "line" : 43,
+            "line" : 45,
             "column" : 37,
             "source_fragment" : "smeta.egress_spec = port"
           }
@@ -176,7 +176,7 @@
           ],
           "source_info" : {
             "filename" : "tests/data/p4/src/minimal_forward.p4",
-            "line" : 44,
+            "line" : 46,
             "column" : 24,
             "source_fragment" : "mark_to_drop(smeta)"
           }
@@ -190,7 +190,7 @@
       "id" : 0,
       "source_info" : {
         "filename" : "tests/data/p4/src/minimal_forward.p4",
-        "line" : 41,
+        "line" : 43,
         "column" : 8,
         "source_fragment" : "IngressImpl"
       },
@@ -201,7 +201,7 @@
           "id" : 0,
           "source_info" : {
             "filename" : "tests/data/p4/src/minimal_forward.p4",
-            "line" : 46,
+            "line" : 48,
             "column" : 10,
             "source_fragment" : "forward"
           },
@@ -242,7 +242,7 @@
       "id" : 1,
       "source_info" : {
         "filename" : "tests/data/p4/src/minimal_forward.p4",
-        "line" : 58,
+        "line" : 60,
         "column" : 8,
         "source_fragment" : "EgressImpl"
       },

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * s3_token.h — the x-amz-rdma-token wire format
  *
@@ -14,9 +19,6 @@
  * multi-byte field is little-endian on the wire regardless of host byte
  * order, and the whole 44-byte structure travels as 88 lowercase hex
  * characters.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef S3_TOKEN_H

@@ -1,9 +1,8 @@
 #!/bin/bash -eu
-# Copyright (c) Advanced Micro Devices, Inc.
-# All rights reserved.
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # fetch-ionic-sources.sh
 #
 # Sparse-clones the two upstream ionic driver subtrees at a pinned kernel

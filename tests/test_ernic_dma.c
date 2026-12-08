@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for ernic_dma.c, the one path between host buffers and guest
  * memory.
@@ -7,12 +12,6 @@
  * it needs more scatter/gather entries than ERNIC_DMA_SGL_MAX. It also
  * fails chosen libvfio-user calls, so each error path is run and checked
  * for mappings it didn't put back.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

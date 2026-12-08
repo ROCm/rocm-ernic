@@ -1,8 +1,8 @@
-"""Table-driven tests of the packaged launcher and guest module argv.
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
 
-Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
-SPDX-License-Identifier: MIT
-"""
+"""Table-driven tests of the packaged launcher and guest module argv."""
 
 import json
 import os

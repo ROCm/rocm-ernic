@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * nvmeof_kv.c — the key-value store behind an NVMe KV namespace
  *
@@ -10,9 +15,6 @@
  * has to move entries the walk in nvmeof_kv_next() may already have passed,
  * and a List that silently skips a live key is a worse defect than a table
  * that needs its tombstones counted against the load factor.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "nvmeof/nvmeof_kv.h"

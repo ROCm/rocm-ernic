@@ -96,19 +96,22 @@ QEMU PVRDMA implementation. The original authors of that work:
 License
 -------
 
-The build system, documentation, and the deployment and automation code
-are licensed under the :project-file:`MIT license <LICENSE.md>`.
-The emulator itself is ``GPL-2.0-or-later``:
+rocm-ernic is licensed under the :project-file:`MIT license <LICENSE.md>`,
+apart from these files:
 
-- Everything under ``src/`` and ``tests/``, and the fuzz harnesses in
-  ``nix/analysis/fuzz/``, which build against ``src/``.
-- The VMware/Linux uAPI header ``src/pvrdma/vmw_pvrdma-abi.h`` is
-  instead dual ``GPL-2.0`` / ``BSD-2-Clause``.
+- The QEMU-derived code in ``src/pvrdma/``, which the server is built
+  from, is ``GPL-2.0-or-later``, as is ``tests/test_write_imm.c``. The
+  VMware/Linux uAPI header ``src/pvrdma/vmw_pvrdma-abi.h`` is instead
+  dual ``GPL-2.0`` / ``BSD-2-Clause``.
+- The guest kernel module in ``drivers/ernic_p4/`` is ``GPL-2.0``, and
+  its uAPI header ``GPL-2.0 WITH Linux-syscall-note``.
 
 The patches under ``ansible/files/patches/`` modify the Linux ionic drivers
 and rdma-core's ionic provider, and are licensed under the terms of the files
 they modify: mostly ``GPL-2.0`` for the kernel drivers and
-``GPL-2.0 OR Linux-OpenIB`` for rdma-core.
+``GPL-2.0 OR Linux-OpenIB`` for rdma-core. Two P4 test fixtures from
+p4lang/behavioral-model, and the patches to the RDMA-Tutorial examples,
+are ``Apache-2.0``.
 
 The groupings above are a summary; the per-file ``SPDX-License-Identifier``
 notice is authoritative. See :project-file:`LICENSE.md` for the full

@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Site configuration for the rocm-ernic Ansible automation.
 # Override any value with -e on the command line, e.g.:
 #   ansible-playbook site.yml -e ernic_instances=4

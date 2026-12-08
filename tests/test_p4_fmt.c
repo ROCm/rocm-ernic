@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * The format layer: one encoder and one decoder for every format the
  * conversion extern moves between.
@@ -15,9 +20,6 @@
  *    one.
  *  - FP4 E2M1's whole value set, which is small enough to write down and
  *    is fixed by the OCP microscaling specification.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <stdarg.h>

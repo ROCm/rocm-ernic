@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_datapath_p4.c — the data path's side of the P4 pipeline
  *
@@ -7,9 +12,6 @@
  * it, and its fp8 extern can run an arithmetic or a format conversion over
  * registered guest memory in place of the transfer.  Built only with
  * ERNIC_BUILD_P4.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <errno.h>

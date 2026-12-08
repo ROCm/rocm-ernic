@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Play 3: Provision guest VMs with the rocm-ernic kernel
 # driver, the custom rdma-core provider, and IP addresses on
 # the emulated NICs.

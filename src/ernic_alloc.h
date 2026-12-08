@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Allocation that aborts when out of memory
  *
@@ -11,12 +16,6 @@
  *
  * Free everything they return with free().  A zero size is allocated as a
  * one-byte block, so a zero-length result is a pointer like any other.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef ERNIC_ALLOC_H

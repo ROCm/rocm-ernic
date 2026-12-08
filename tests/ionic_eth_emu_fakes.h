@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Fakes for unit tests that link ionic_eth_emu.c.
  *
@@ -5,12 +10,6 @@
  * into g_mem.  The other external symbols the emulator calls are no-op
  * stubs, so a test needs no guest, VM or vfio-user socket.  It defines
  * functions, so include it once, in one translation unit.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef IONIC_ETH_EMU_FAKES_H

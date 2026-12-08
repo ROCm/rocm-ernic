@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Receive steering for the emulated ionic NIC: which Rx queue a frame
  * lands on.
@@ -23,12 +28,6 @@
  * Up to two VLAN tags (802.1Q 0x8100, 802.1ad 0x88a8) are skipped before
  * the EtherType.  Frames shorter than the two MACs hash as empty input.
  * Nothing past @len is ever read.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef IONIC_ETH_STEER_H

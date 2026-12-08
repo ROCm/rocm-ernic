@@ -1,9 +1,8 @@
 #!/bin/bash -eu
-# Copyright (c) Advanced Micro Devices, Inc.
-# All rights reserved.
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # setup-ionic-dkms.sh
 #
 # Stages the patched upstream ionic + ionic_rdma driver sources into a

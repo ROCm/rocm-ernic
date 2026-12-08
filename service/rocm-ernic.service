@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # systemd unit for the rocm-ernic multi-instance
 # vfio-user RDMA server.
 #

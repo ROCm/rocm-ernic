@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * RDMA Backend: TCP mesh - a worker
  *
@@ -5,13 +10,6 @@
  * when its connection to the manager is lost; take the manager's word for
  * who is in the mesh; connect to its peers from its peer-connect thread; and
  * accept the connections of the peers that connect to it.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- *
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include "rdma/rdma_backend_tcp_priv.h"

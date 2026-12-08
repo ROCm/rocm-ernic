@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * RDMA Backend: TCP mesh - the manager
  *
@@ -6,13 +11,6 @@
  * workers what has changed from its broadcaster thread, check that each
  * worker is still answering from its health-check thread, and relay the data
  * path's messages between workers that have no connection of their own.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- *
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include "rdma/rdma_backend_tcp_priv.h"

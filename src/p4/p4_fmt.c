@@ -1,12 +1,14 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_fmt.c — one encoder and one decoder for every format
  *
  * See p4_fmt.h for the conventions.  Everything here works on float32 bit
  * patterns rather than on arithmetic, so no libm is needed and a NaN
  * keeps its payload through a widening conversion.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <string.h>

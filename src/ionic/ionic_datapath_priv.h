@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_datapath_priv.h — ionic data path internals
  *
@@ -8,9 +13,6 @@
  * call directly. Only those files and the data path's unit tests include
  * this; the rest of the device sees struct ionic_datapath only through the
  * opaque declaration in ionic_datapath.h.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef IONIC_DATAPATH_PRIV_H

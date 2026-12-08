@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for ernic_stats.c: the counters, and the stats file.
  *
@@ -7,12 +12,6 @@
  * at a file in a new directory and writes them. The section callback runs
  * part-way through a write, so a case can use it to read the file as a
  * reader would at that moment, or to make the write fail.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <dirent.h>

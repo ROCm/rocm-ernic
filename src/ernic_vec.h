@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Growable arrays
  *
@@ -11,12 +16,6 @@
  * A vector holds no lock.  Protect it with the lock of the structure it sits
  * in, as any other field.  Assigning one vector to another hands over its
  * storage; the one assigned from must be set up again before it is used.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef ERNIC_VEC_H

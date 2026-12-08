@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * s3_tcp.h — the in-band TCP endpoint the S3 control plane listens on
  *
@@ -23,9 +28,6 @@
  * Frames in, frames out through a callback.  Nothing here knows about
  * vfio-user or queues, so the whole stack runs under CTest against a
  * loopback that hands frames straight back.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef S3_TCP_H

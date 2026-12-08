@@ -1,9 +1,8 @@
 #!/bin/bash
-#
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Print the Module.symvers ernic_p4 must be built against for a given
 # kernel, regenerating it when what is on disk was built for another one.
 #

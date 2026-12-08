@@ -1,5 +1,9 @@
-/*
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
  *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Unit tests for GID -> node resolution in tcp_gid.c.
  *
  * Regression coverage for silent misrouting above two nodes: the resolver
@@ -21,12 +25,6 @@
  * The test links the TCP backend and reaches its helpers through
  * rdma_backend_tcp_priv.h; resolution needs only the GID table, so the rest
  * of the backend's externals are stubbed out.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

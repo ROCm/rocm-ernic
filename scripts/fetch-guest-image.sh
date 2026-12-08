@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Copyright (c) Advanced Micro Devices, Inc.
-# All rights reserved.
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # fetch-guest-image.sh
 #
 # Pulls the prebuilt guest qcow2 and its metadata from the ORAS artifact

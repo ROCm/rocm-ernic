@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * kv_bench.c -- Key Value Store/Retrieve round trip and timing, from
  * inside a guest, against a namespace served by the in-process target.
@@ -19,10 +24,6 @@
  *
  * Built in the guest from this single file, with no library beyond
  * libc, because that is what the lane can do over scp.
- *
- * Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
- *
- * SPDX-License-Identifier: MIT
  */
 
 #include <errno.h>

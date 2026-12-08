@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Builds with clang 23 to check the thread-safety annotations
 # (src/qemu-compat/include/qemu/clang-tsa.h): which lock guards each field,
 # which a function needs held or not, and the order locks are taken in.

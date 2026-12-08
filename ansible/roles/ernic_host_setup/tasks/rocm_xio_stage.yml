@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Guests in the mesh have no route to GitHub, so rocm-xio is
 # cloned here and handed over as a tarball that
 # ernic_guest_setup unpacks.

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * fake_pci_config.h - vfu_pci_get_config_space() for unit tests that stand
  * in for libvfio-user
@@ -9,12 +14,6 @@
  * driver; fake_pci_config_set_bus_master() clears it. Tests that link the
  * real libvfio-user include it too, since their context is NULL. It
  * defines a function, so include it once, in one translation unit.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef FAKE_PCI_CONFIG_H

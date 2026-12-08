@@ -1,15 +1,14 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * s3_alloc_fail.c — make the S3 unit tests' allocations fail on demand
  *
  * See s3_alloc_fail.h.  The linker's --wrap=SYM sends calls to SYM to
  * __wrap_SYM and makes __real_SYM name the real one, so those names are
  * fixed by the linker, not chosen here.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

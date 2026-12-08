@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Give each guest a unique hostname and an address on the
 # emulated NIC, so the mesh is reachable for the test plays.
 

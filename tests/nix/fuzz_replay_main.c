@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Standalone driver for the libFuzzer harnesses in nix/analysis/fuzz/.
  *
@@ -18,12 +23,6 @@
  * instead, which reproduces a crash input saved by a real fuzz run:
  *
  *     ./fuzz_replay_fault_parse crash-da39a3ee5e6b4b0d
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <stdint.h>

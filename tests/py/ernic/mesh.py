@@ -1,3 +1,7 @@
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """The TCP mesh: its wire protocol, and fixtures for standing a mesh up.
 
 Two things live here. The first is the protocol a mesh node speaks to its
@@ -13,10 +17,6 @@ GIDs are IPv4 here: a RoCE-over-IPv4 header resolves to the
 ::ffff:a.b.c.d form that an IPv4 address in ERNIC_TCP_GUEST_GIDS is
 stored in, so the two compare equal and the node that owns a destination
 is the node the test meant.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import os

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_rdma_devcmd.c — ionic RDMA devcmd handler (opcodes 50-53)
  *
@@ -15,9 +20,6 @@
  *
  * We DMA-map the guest ring buffers and store them in our queue table.
  * The admin queue is then serviced by ionic_adminq.c.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <inttypes.h>

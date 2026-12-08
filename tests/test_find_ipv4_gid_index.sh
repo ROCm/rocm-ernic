@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # scripts/find-ipv4-gid-index.sh against synthetic sysfs GID tables: it
 # must find the IPv4-mapped GID wherever it sits, report the lowest index
 # when it is listed twice, fail with the table when it is missing, and
 # reject malformed arguments.  The script runs under sh, as in a guest.
-#
-# Copyright (C) Advanced Micro Devices, Inc.
-# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Exit 0 = pass, exit 1 = fail.
 

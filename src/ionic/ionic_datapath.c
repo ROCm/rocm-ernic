@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_datapath.c — ionic RDMA data-path emulation
  *
@@ -25,9 +30,6 @@
  * own: ionic_datapath_nvmeof.c, ionic_datapath_s3.c and
  * ionic_datapath_p4.c.  Everything they share with this file is declared in
  * ionic_datapath_priv.h.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <stdint.h>

@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # boot-guest.sh
 #
 # Boots a guest image under QEMU with an SSH key made for this boot, and

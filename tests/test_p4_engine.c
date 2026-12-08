@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the P4 match-action engine façade.
  *
@@ -8,12 +13,6 @@
  * on: the port model, the bounds on frame size and output capacity, and the
  * no-program behaviour -- forward unchanged to the other port -- which is
  * what makes attaching the engine a no-op until a program is loaded.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

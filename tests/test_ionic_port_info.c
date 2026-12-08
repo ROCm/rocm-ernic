@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the ionic emulator's PORT_INIT port-info publication.
  *
@@ -16,12 +21,6 @@
  * entirely in-process: the test calls the PORT_INIT and LIF_IDENTIFY
  * handlers through ionic_eth_emu_priv.h and backs the DMA entry points with
  * a plain buffer, so no guest, no VM and no vfio-user socket is involved.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <stdbool.h>

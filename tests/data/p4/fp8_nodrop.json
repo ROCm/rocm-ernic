@@ -108,7 +108,7 @@
       "id" : 0,
       "source_info" : {
         "filename" : "tests/data/p4/src/fp8_nodrop.p4",
-        "line" : 67,
+        "line" : 69,
         "column" : 8,
         "source_fragment" : "D"
       },
@@ -146,7 +146,7 @@
           ],
           "source_info" : {
             "filename" : "tests/data/p4/src/fp8_nodrop.p4",
-            "line" : 55,
+            "line" : 57,
             "column" : 36,
             "source_fragment" : "fp8.map(op)"
           }
@@ -166,7 +166,7 @@
       "id" : 0,
       "source_info" : {
         "filename" : "tests/data/p4/src/fp8_nodrop.p4",
-        "line" : 53,
+        "line" : 55,
         "column" : 8,
         "source_fragment" : "Ing"
       },
@@ -177,7 +177,7 @@
           "id" : 0,
           "source_info" : {
             "filename" : "tests/data/p4/src/fp8_nodrop.p4",
-            "line" : 57,
+            "line" : 59,
             "column" : 10,
             "source_fragment" : "policy"
           },
@@ -218,7 +218,7 @@
       "id" : 1,
       "source_info" : {
         "filename" : "tests/data/p4/src/fp8_nodrop.p4",
-        "line" : 65,
+        "line" : 67,
         "column" : 8,
         "source_fragment" : "Eg"
       },

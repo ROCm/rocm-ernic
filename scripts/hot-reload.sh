@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # hot-reload.sh
 #
 # Rebuild and reload the rocm-ernic server without tearing
@@ -21,11 +24,6 @@
 #   --reload-driver   Reload the guest ionic modules too
 #   --backend TYPE    Backend type (default: loopback)
 #   --help            Show this help message
-#
-# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
-#
-# SPDX-License-Identifier: MIT
-#
 
 set -euo pipefail
 

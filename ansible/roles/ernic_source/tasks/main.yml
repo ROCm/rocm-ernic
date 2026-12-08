@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Resolve the rocm-ernic source tree on the *controller*.
 # The guest roles copy the udev rules and find-rdma-device.sh from
 # here, and the ionic kernel ref is read out of it; the host role

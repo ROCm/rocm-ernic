@@ -1,12 +1,14 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic completion status codes.
  *
  * enum ionic_status_code from the kernel's ionic_if.h (pinned kernel ref).
  * A devcmd or admin CQE carries one of these in its status byte; the driver
  * logs it by name (ionic_error_to_str) and maps it to an errno.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef IONIC_STATUS_H

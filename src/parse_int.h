@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Strict number parsing helpers.
  *
@@ -6,9 +11,6 @@
  * truncating or returning 0. Header-only so they can be unit-tested directly,
  * and so the guest-side test programs, which are copied into a VM and built
  * there on their own, can take this file with them.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef ERNIC_PARSE_INT_H

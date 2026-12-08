@@ -1,12 +1,14 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_adminq.h — ionic RDMA admin queue service layer
  *
  * Services ionic_v1_admin_wqe entries posted to RDMA admin queue rings by
  * ionic_rdma.ko, dispatches to rdma_rm / rdma_backend, and posts
  * ionic_v1_cqe completions to the paired admin CQ.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef IONIC_ADMINQ_H

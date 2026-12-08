@@ -1,7 +1,10 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Counter snapshot validation shared by the guest check and host unit tests.
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #ifndef ERNIC_COUNTER_SNAPSHOT_H
 #define ERNIC_COUNTER_SNAPSHOT_H

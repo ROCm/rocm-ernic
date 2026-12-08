@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # tools/check-guest-image-tag.sh, in a scratch git repository holding a
 # lockfile and a lane workflow: that it passes a tree whose guest and
 # builder tags appear only in ci/guest-image.env and in workflow image:
@@ -8,9 +11,6 @@
 # the top of the repository, and in emulation/ernic/ of a repository
 # holding another project, as in rocm-systems, where only the project and
 # the workflows and actions named ernic-* are its.
-#
-# Copyright (C) Advanced Micro Devices, Inc.
-# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Usage: test_check_guest_image_tag.sh CHECK_SCRIPT
 #

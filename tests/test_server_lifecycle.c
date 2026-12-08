@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Lifecycle tests for the rocm-ernic server: startup, misbehaving clients,
  * and signal-driven shutdown.
@@ -33,12 +38,6 @@
  *
  * The server it runs is the one built with it, whose path the build compiles
  * in as ERNIC_SERVER_PATH.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <dirent.h>

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_fp8.c — OCP FP8 E4M3 arithmetic
  *
@@ -6,9 +11,6 @@
  * independent of the floating-point rounding mode -- these values go on a
  * wire and into guest memory, so the same inputs have to give the same
  * byte on every host -- and it means this file adds no link dependency.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <string.h>

@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Kill whatever process is listening on the perftest data
 # exchange port and wait for the socket to fully release.
 # Also stops any transient systemd units left behind by

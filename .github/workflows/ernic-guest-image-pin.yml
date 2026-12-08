@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # The image pins, checked rather than asked for politely.
 #
 # tools/check-guest-image-tag.sh existed but nothing ran it, so the comment

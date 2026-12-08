@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Free the perftest data-exchange port on one or more
 # hosts.  Expects the caller to set fpp_hosts (list)
 # or defaults to the play host.

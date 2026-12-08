@@ -1,14 +1,14 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * QEMU Utility Function Stubs for Standalone PVRDMA Device
  *
  * This file provides minimal stub implementations of QEMU utility functions
  * needed by the PVRDMA device code. These stubs allow the QEMU PVRDMA code
  * to link and run in a standalone libvfio-user environment.
- */
-
-/*
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <stdint.h>

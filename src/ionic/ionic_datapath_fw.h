@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_datapath_fw.h — the guest driver's data-path ABI
  *
@@ -7,9 +12,6 @@
  * files include this: test_ionic_dp_errors.c writes out the values it uses
  * itself, so a change on either side fails a row instead of moving both at
  * once.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef IONIC_DATAPATH_FW_H

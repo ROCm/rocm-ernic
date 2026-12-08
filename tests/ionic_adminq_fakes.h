@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Fakes for driving ionic_adminq_dispatch_wqe() in-process.
  *
@@ -13,12 +18,6 @@
  * tests/test_ionic_adminq_poll.c, tests/test_ionic_adminq_maps.c and
  * tests/test_ionic_adminq_cmb.c.  It defines functions, so include it once,
  * in one translation unit.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef IONIC_ADMINQ_FAKES_H

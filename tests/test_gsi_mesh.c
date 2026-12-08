@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * test_gsi_mesh -- a CM MAD on the GSI QP that has to cross the TCP mesh.
  *
@@ -32,12 +37,6 @@
  * address back (8), and that an AH finds its address's owner when it sends,
  * not when it was made: one made before anyone claimed its address (9), and
  * one made before its owner restarted under a new node id (10).
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <stdarg.h>

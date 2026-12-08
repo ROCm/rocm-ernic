@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the fault-injection core (src/ionic/ionic_fault.c): the
  * --inject parser, the deterministic patterns and the per-site fault set.
@@ -10,12 +15,6 @@
  * "ok/FAIL <category>: <description>; expected: <expected>" line.  The
  * checks that don't start from a spec (format buffer sizes, faults built
  * by hand, NULL arguments) have their own functions but print it too.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <inttypes.h>

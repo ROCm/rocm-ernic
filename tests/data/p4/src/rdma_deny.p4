@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * An RDMA-path access list: a table keyed on the opcode whose deny()
  * action drops the operation and calls nothing else.
@@ -12,9 +17,6 @@
  *   build-p4c/bin/p4c-bm2-ss --std p4-16 -I build-p4c/p4include \
  *       -o tests/data/p4/rdma_deny.json \
  *       tests/data/p4/src/rdma_deny.p4
- *
- * Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
- * SPDX-License-Identifier: MIT
  */
 
 #include <core.p4>

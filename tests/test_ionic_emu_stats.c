@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the emulated ionic NIC's LIF counter block.
  *
@@ -6,12 +11,6 @@
  * `ip -s link` field, silently.  These rows pin the classification, the
  * drop accounting, the little-endian rendering and, against a copy of the
  * kernel's struct, every named index.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <inttypes.h>

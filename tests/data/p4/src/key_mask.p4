@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Two tables at the edges of what a key can be.
  *
@@ -14,9 +19,6 @@
  *   build-p4c/bin/p4c-bm2-ss --std p4-16 -I build-p4c/p4include \
  *       -o tests/data/p4/key_mask.json \
  *       tests/data/p4/src/key_mask.p4
- *
- * Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
- * SPDX-License-Identifier: MIT
  */
 
 #include <core.p4>

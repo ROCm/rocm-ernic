@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Publishes the CI images defined under ci/images/ to GHCR, each under a
 # tag naming its contents (ci/images/image-tag.sh): the builder, the
 # container the VM lanes run in, and the guest, the disk they boot. One
@@ -111,7 +111,7 @@ jobs:
     # As root, for /dev/kvm; --init reaps the QEMU check.sh's boot leaves
     # running, as in the lanes
     container:
-      image: ghcr.io/rocm/rocm-ernic/ci-builder:qemu11.1.1-vfu.5b9c722-901926273c32
+      image: ghcr.io/rocm/rocm-ernic/ci-builder:qemu11.1.1-vfu.5b9c722-18eadc38858f
       options: --user root --device /dev/kvm --init
     # No concurrency group, for the builder job's reason
     steps:

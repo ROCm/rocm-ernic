@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the numbers and state the loopback and TCP backends keep in
  * the resource manager's backend objects.
@@ -22,12 +27,6 @@
  * The test links both backends and reaches the TCP backend's state through
  * rdma_backend_tcp_priv.h, building only the part of it QPs use, so the rest
  * of the backends' externals are stubbed out.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <inttypes.h>

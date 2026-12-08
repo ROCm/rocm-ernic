@@ -1,11 +1,13 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_datapath_s3.h — attach the S3 target to the data path
  *
  * ionic_datapath_s3.c implements this.  ionic_device.c calls it when
  * --backend names s3; the rest of the device doesn't need it.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef IONIC_DATAPATH_S3_H

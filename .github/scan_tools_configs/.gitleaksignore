@@ -1,6 +1,7 @@
-# Copyright Advanced Micro Devices, Inc.
-# SPDX-License-Identifier: MIT
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # Reference: https://github.com/gitleaks/gitleaks#gitleaksignore
 #
 # One finding fingerprint per line, copied from a gitleaks report

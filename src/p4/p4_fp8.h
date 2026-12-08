@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_fp8.h — OCP FP8 E4M3 arithmetic for the P4 pipeline
  *
@@ -26,9 +31,6 @@
  * overflow convention is accounted for, the two agree exactly.
  *
  * Arithmetic is done in float, not in fp8, and each result rounded once.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef P4_FP8_H

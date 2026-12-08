@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * RDMA Backend: TCP mesh - GIDs
  *
@@ -5,13 +10,6 @@
  * (node_gids), the GID -> node index derived from them (gid_owner), and
  * resolution against it.  Also this node's own GIDs, and the
  * TCP_MSG_NODE_GIDS messages that advertise a node's set.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- *
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include "rdma/rdma_backend_tcp_priv.h"
