@@ -3319,11 +3319,13 @@ static bool cq_has_error(const struct ionic_datapath *dp)
  * request that finds it full waits on its send queue, as one the mesh has no
  * room for does, rather than completing in error, and is sent once an entry
  * is answered, flushed or given up on.  A datagram waits too, rather than
- * being dropped.
+ * being dropped.  A QP with requests outstanding may not take the entries
+ * the other QPs with none are owed, one each, so none is held up for good
+ * by one whose SEND waits for a receive without limit.
  *
- * QP_C's requests to node 2 take the rest of the table.  Their replies are
- * bare ACKs to another node, so they leave node 1's reply budget alone, and
- * they complete nothing.
+ * QP_C's requests to node 2 take the rest of the table, or QP_A's in the
+ * PT_OWED rows.  Their replies are bare ACKs to another node, so they leave
+ * node 1's reply budget alone, and they complete nothing.
  */
 enum pt_scenario {
     PT_LAST,     /* a READ takes the last free entry */
@@ -3333,12 +3335,14 @@ enum pt_scenario {
     PT_EXPIRED,  /* and just past it */
     PT_FLUSHED,  /* QP_C flushed, its entries with it */
     PT_UD,       /* a UD datagram with the table full, then QP_C flushed */
+    PT_OWED,     /* QP_A holds all but 2: QP_B and QP_C are owed those */
+    PT_SPARE,    /* QP_A holds all but 3 */
 };
 
 #define PT_AH 1U
 
-/* Fill all but @free_slots entries of the table with QP_C's requests */
-static void pt_fill(struct ionic_datapath *dp, int free_slots)
+/* Fill all but @free_slots entries of the table with @qp_id's requests */
+static void pt_fill(struct ionic_datapath *dp, uint32_t qp_id, int free_slots)
 {
     for (int i = 0; i < MAX_PENDING - free_slots; i++) {
         struct dp_pending *p = &dp->pending[i];
@@ -3347,7 +3351,7 @@ static void pt_fill(struct ionic_datapath *dp, int free_slots)
         p->valid = true;
         p->seq = ++dp->next_req_id;
         p->req_id = (uint32_t)(p->seq & UINT32_MAX);
-        p->qp_id = QP_C;
+        p->qp_id = qp_id;
         p->deadline_ms = T0 + PENDING_MS;
         p->dest_node = OTHER_NODE;
         p->reply_bytes = WIRE_HDR;
@@ -3360,7 +3364,7 @@ static const char *pt_ud(struct ionic_datapath *dp)
     static const uint8_t gid[ERNIC_GID_LEN] = {0xfe, 0x80};
     struct wqe w = SEND64;
 
-    pt_fill(dp, 0);
+    pt_fill(dp, QP_C, 0);
     register_qp_as(dp, QP_A, CQ_ID, QP_UD);
     ionic_datapath_register_ah(dp, PT_AH, gid, NULL, NULL);
     g_gid_node = PEER_NODE;
@@ -3382,14 +3386,42 @@ static const char *pt_ud(struct ionic_datapath *dp)
                : "the datagram didn't complete as sent";
 }
 
+/*
+ * QP_A holds all but two entries of the table, three if @spare, and posts a
+ * WRITE; then QP_B, which holds none, posts one, both to node 1.  QP_B and
+ * QP_C, which hold none, are owed one entry each.
+ */
+static const char *pt_owed(struct ionic_datapath *dp, bool spare)
+{
+    pt_fill(dp, QP_A, spare ? 3 : 2);
+    post_send(dp, QP_A, &WRITE_OK);
+    if (spare) {
+        return g_nwire == 1 && !dp->qp[QP_A].sq_busy
+                   ? NULL
+                   : "QP_A's WRITE wasn't sent with an entry to spare";
+    }
+    if (g_nwire != 0 || !dp->qp[QP_A].sq_busy) {
+        return "QP_A's WRITE took an entry QP_B and QP_C are owed";
+    }
+
+    ionic_datapath_set_dest(dp, QP_B, QP_A, PEER_NODE);
+    post_send(dp, QP_B, &WRITE_OK);
+    return g_nwire == 1 && !dp->qp[QP_B].sq_busy
+               ? NULL
+               : "QP_B's WRITE didn't take the entry it is owed";
+}
+
 static const char *pt_run(struct ionic_datapath *dp, enum pt_scenario scenario)
 {
     remote(dp, QP_B);
     if (scenario == PT_UD) {
         return pt_ud(dp);
     }
+    if (scenario == PT_OWED || scenario == PT_SPARE) {
+        return pt_owed(dp, scenario == PT_SPARE);
+    }
 
-    pt_fill(dp, 1);
+    pt_fill(dp, QP_C, 1);
     post_send(dp, QP_A, &READ_OK);
     if (g_nwire != 1 || dp->qp[QP_A].sq_busy) {
         return "the READ wasn't sent";
@@ -3426,6 +3458,8 @@ static const char *pt_run(struct ionic_datapath *dp, enum pt_scenario scenario)
         return rb_write_sent(1) ? NULL : "the WRITE wasn't sent";
     case PT_LAST: /* returned above */
     case PT_UD:
+    case PT_OWED:
+    case PT_SPARE:
     case PT_FULL:
     default:
         poll_at(dp, T0 + 2);
@@ -3460,6 +3494,12 @@ static void check_pending_table(void)
          "holding it flushed",
          "it waits, rather than being dropped, then is sent and completes",
          PT_UD},
+        {"boundary",
+         "QP_A holding all but two entries, as many as the QPs holding none, "
+         "then QP_B, holding none",
+         "QP_A's WRITE waits; QP_B's is sent", PT_OWED},
+        {"boundary", "QP_A holding all but three entries",
+         "QP_A's WRITE is sent", PT_SPARE},
     };
 
     for (size_t row = 0; row < sizeof(rows) / sizeof(rows[0]); row++) {
@@ -3508,11 +3548,14 @@ enum rf_scenario {
     RF_TIMED_OUT_FINE, /* the same at RNR retry 6 */
     RF_FLUSHED,        /* QP_A flushed while it is held */
     RF_CANCEL_LATE,    /* the same, a receive posted before the cancel's pass */
-    RF_DESTROYED,      /* QP_A destroyed while it is held */
-    RF_STALE_NAK,      /* QP_A flushed, and its cancel lost */
-    RF_OTHER_NAK,      /* an RNR NAK from node 2 */
-    RF_OTHER_CANCEL,   /* an RNR_CANCEL from node 2 */
-    RF_BAD_MAGIC,      /* an RNR_CANCEL with a bad magic */
+    RF_OVERTAKEN,      /* its cancel overtakes the SEND, which comes after */
+    RF_OVERTAKEN_LONG, /* the same, the SEND past DP_RNR_CANCELLED_MS */
+    RF_OVERTAKEN_OTHER, /* the same in time, the cancel from node 2 */
+    RF_DESTROYED,       /* QP_A destroyed while it is held */
+    RF_STALE_NAK,       /* QP_A flushed, and its cancel lost */
+    RF_OTHER_NAK,       /* an RNR NAK from node 2 */
+    RF_OTHER_CANCEL,    /* an RNR_CANCEL from node 2 */
+    RF_BAD_MAGIC,       /* an RNR_CANCEL with a bad magic */
 };
 
 /* QP_A, at RNR retry count @rnr_retry, sends SEND64 to QP_B */
@@ -3701,6 +3744,44 @@ static const char *rf_gone(struct ionic_datapath *dp, bool destroy,
 }
 
 /*
+ * QP_A's SEND is overtaken, as on another route, by the RNR_CANCEL that
+ * QP_A's flush sends, which comes in as from node @from, and comes in @after
+ * ms after it, when QP_B has a receive.  A cancel from node 1 is kept for
+ * the SEND, which it drops, until DP_RNR_CANCELLED_MS; after that, or from
+ * another node, the SEND takes the receive.
+ */
+static const char *rf_overtaken(struct ionic_datapath *dp, uint64_t after,
+                                uint32_t from)
+{
+    uint8_t send[WIRE_BYTES];
+    uint8_t cancel[IONIC_WIRE_HDR_LEN];
+    size_t len;
+
+    remote(dp, QP_B);
+    rf_send(dp, 7);
+    len = g_wire_len[0];
+    memcpy(send, g_wire[0], len);
+    g_nwire = 0;
+    ionic_datapath_flush_qp(dp, QP_A);
+    if (!rf_sent(IONIC_WIRE_RNR_CANCEL, false, PEER_NODE)) {
+        return "no RNR_CANCEL went to node 1";
+    }
+    memcpy(cancel, g_wire[0], sizeof(cancel));
+    g_nwire = 0;
+    mesh_recv_from(from, cancel, sizeof(cancel));
+    poll_at(dp, T0);
+    mesh_recv(send, len);
+    /* rf_dropped() posts a receive and polls 1 ms on */
+    g_now_ms = T0 + after - 1;
+    if (after <= DP_RNR_CANCELLED_MS && from == PEER_NODE) {
+        return rf_dropped(dp);
+    }
+    (void)rf_dropped(dp);
+    return dp->qp[QP_B].rq_cons == 1 ? NULL
+                                     : "the SEND didn't take the receive";
+}
+
+/*
  * The held SEND's NAKs reach QP_A, which answers each, but every answer is
  * lost until the last, which comes in just before the pass at
  * DP_RNR_ORPHAN_MS: that pass mustn't take QP_A for gone, but send the NAK
@@ -3866,6 +3947,12 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
         return rf_gone(dp, false, false);
     case RF_CANCEL_LATE:
         return rf_gone(dp, false, true);
+    case RF_OVERTAKEN:
+        return rf_overtaken(dp, DP_RNR_CANCELLED_MS, PEER_NODE);
+    case RF_OVERTAKEN_LONG:
+        return rf_overtaken(dp, DP_RNR_CANCELLED_MS + 1, PEER_NODE);
+    case RF_OVERTAKEN_OTHER:
+        return rf_overtaken(dp, DP_RNR_CANCELLED_MS, OTHER_NODE);
     case RF_DESTROYED:
         return rf_gone(dp, true, false);
     case RF_STALE_NAK:
@@ -3987,6 +4074,16 @@ static void check_rnr_forever(void)
          "the same, with QP_B posting a receive after the RNR_CANCEL comes "
          "in and before a pass applies it",
          "the SEND is dropped, not delivered into the receive", RF_CANCEL_LATE},
+        {"boundary",
+         "the flush's RNR_CANCEL overtaking the SEND, which comes "
+         "DP_RNR_CANCELLED_MS after it, with a receive posted",
+         "the cancel is kept, and drops the SEND", RF_OVERTAKEN},
+        {"boundary", "the same, the SEND coming DP_RNR_CANCELLED_MS + 1 after",
+         "the cancel is forgotten, and the SEND takes the receive",
+         RF_OVERTAKEN_LONG},
+        {"corner", "an RNR_CANCEL from node 2 overtaking node 1's SEND",
+         "the cancel doesn't drop it: the SEND takes the receive",
+         RF_OVERTAKEN_OTHER},
         {"positive", "QP_A destroyed while its SEND is held",
          "an RNR_CANCEL goes at once, and drops the SEND", RF_DESTROYED},
         {"positive", "QP_A flushed, and that RNR_CANCEL lost",

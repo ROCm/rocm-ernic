@@ -1194,8 +1194,12 @@ whose peer is on another node:
    holds 1024 requests for the whole device; a WQE that finds it
    full waits on the send queue, as one with no room in the
    connection's queue does, until an entry is answered, dropped,
-   or times out. When the QP is destroyed, or another is created
-   with its id, its entries are dropped without completions, so
+   or times out. A QP with requests outstanding can't take the
+   last free entries, one for each QP with none, so every QP can
+   always have a request outstanding, even while another's SENDs
+   wait for a receive without limit (see *Receiver not ready*,
+   below). When the QP is destroyed, or another is created with
+   its id, its entries are dropped without completions, so
    a reply that comes back later is ignored: a READ's or
    atomic's result doesn't land in memory the consumer has had
    back, and a QP that took the id isn't sent the old one's
@@ -1237,7 +1241,9 @@ its own. Two parts of RoCE's error handling are imitated:
   or, if it no longer has the request, with a cancel, which
   drops the SEND. It also sends a cancel unasked when it flushes,
   destroys or times out such a SEND, so the SEND isn't delivered
-  after the guest was told it failed. A requester that answers
+  after the guest was told it failed. A cancel can overtake its
+  SEND, which the manager may still be relaying, so one that
+  names no SEND is kept for 30 seconds. A requester that answers
   no NAK for 30 seconds is taken for gone, and the SEND fails.
   Other finite counts all get 5 seconds. If the SENDs waiting,
   and what waits behind them, fill the queue and keep another

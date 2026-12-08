@@ -83,6 +83,27 @@ _Static_assert(DP_RNR_ORPHAN_MS >= DP_RNR_NAK_MS * 3,
                "a requester must have several NAKs to answer");
 
 /*
+ * How long a node keeps an IONIC_WIRE_RNR_CANCEL that names no SEND it
+ * holds, and how many it keeps, the oldest giving way.  The SEND can still
+ * be on its way: a worker sends to another through the manager until their
+ * own connection is up, and a cancel sent on that overtakes a SEND the
+ * manager is still relaying.  As long as a request waits for its reply
+ * (PENDING_MS), and as many as can wait.
+ */
+#define DP_RNR_CANCELLED_MS  PENDING_MS
+#define DP_RNR_CANCELLED_MAX MAX_PENDING
+
+/* An RNR_CANCEL kept so (DP_RNR_CANCELLED_MS), and when it came */
+struct dp_rnr_cancelled {
+    bool valid;
+    uint32_t src_node;
+    uint32_t src_qp_id;
+    uint32_t dst_qp_id;
+    uint32_t req_id;
+    uint64_t at_ms;
+};
+
+/*
  * How much the queue of messages from other nodes holds, in bytes and in
  * messages.  When it is full, the mesh's receive thread waits for room before
  * reading on, so a peer that sends faster than the main thread applies is
@@ -573,6 +594,11 @@ struct ionic_datapath {
     bool rx_crowded;
     uint64_t rx_crowded_ms;
     uint64_t rx_dropped_logged;
+    /* RNR_CANCELs that named no SEND here (DP_RNR_CANCELLED_MS), the next
+     * to give way at @rnr_cancelled_next, and how many are valid */
+    struct dp_rnr_cancelled rnr_cancelled[DP_RNR_CANCELLED_MAX];
+    uint32_t rnr_cancelled_next;
+    uint32_t rnr_cancelled_count;
     ErnicLogLimit log_cq_error;
     ErnicLogLimit log_ud_unroutable;
     ErnicLogLimit log_rnr_orphan;

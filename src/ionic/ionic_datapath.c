@@ -2407,19 +2407,58 @@ static bool dp_is_remote(const struct ionic_datapath *dp,
            q->dest_node_id != UINT32_MAX && q->dest_node_id != dp->local_node;
 }
 
-static struct dp_pending *pending_alloc(struct ionic_datapath *dp)
+/*
+ * A free entry for a request from @qp_id, or NULL if it may not have one.  A
+ * QP with no request outstanding may always take one.  One that has any may
+ * not take the last free entries, one for each other QP that has none: so
+ * every QP can have a request outstanding, however many the others hold.
+ * They can hold them for good: a SEND held for want of a receive for as long
+ * as it takes (IONIC_WIRE_F_RNR_FOREVER) keeps its entry, and those of the
+ * requests its QP sent after it.
+ */
+static struct dp_pending *pending_alloc(struct ionic_datapath *dp,
+                                        uint32_t qp_id)
 {
+    bool busy[ERNIC_MAX_QP] = {false};
+    struct dp_pending *p = NULL;
+    uint32_t free_slots = 0;
+
     for (int i = 0; i < MAX_PENDING; i++) {
-        if (!dp->pending[i].valid) {
-            memset(&dp->pending[i], 0, sizeof(dp->pending[i]));
-            dp->pending[i].valid = true;
-            dp->pending[i].seq = ++dp->next_req_id;
-            dp->pending[i].req_id = (uint32_t)(dp->pending[i].seq & UINT32_MAX);
-            dp->pending[i].deadline_ms = ionic_dp_now_ms(dp) + PENDING_MS;
-            return &dp->pending[i];
+        struct dp_pending *e = &dp->pending[i];
+
+        if (!e->valid) {
+            free_slots++;
+            if (!p) {
+                p = e;
+            }
+        } else if (e->qp_id < ERNIC_MAX_QP) {
+            busy[e->qp_id] = true;
         }
     }
-    return NULL;
+    if (!p) {
+        return NULL;
+    }
+
+    /* Only a table this short of free entries can owe them all */
+    if (qp_id < ERNIC_MAX_QP && busy[qp_id] && free_slots <= dp->qp_count) {
+        uint32_t idle = 0;
+
+        for (uint32_t q = 0; q < dp->qp_count && q < ERNIC_MAX_QP; q++) {
+            if (dp->qp[q].valid && !busy[q]) {
+                idle++;
+            }
+        }
+        if (free_slots <= idle) {
+            return NULL;
+        }
+    }
+
+    memset(p, 0, sizeof(*p));
+    p->valid = true;
+    p->seq = ++dp->next_req_id;
+    p->req_id = (uint32_t)(p->seq & UINT32_MAX);
+    p->deadline_ms = ionic_dp_now_ms(dp) + PENDING_MS;
+    return p;
 }
 
 static struct dp_pending *pending_find(struct ionic_datapath *dp,
@@ -2701,12 +2740,15 @@ static enum dp_post remote_post(struct ionic_datapath *dp,
     int rc;
 
     /*
-     * A full table is the device out of requests it can have outstanding,
-     * which stops the send queue like any other lack of room.  Every entry
-     * leaves when it is answered, flushed, or past PENDING_MS, so one frees
-     * up.  Not logged: the stalled queue asks again on every pass.
+     * A full table, or one with no entry free but those owed to QPs with
+     * none outstanding, is the device out of requests it can have
+     * outstanding, which stops the send queue like any other lack of room
+     * until an entry leaves: answered, flushed, or past PENDING_MS.  An RNR
+     * NAK puts that back for as long as a SEND waits for a receive, but what
+     * other QPs are owed (pending_alloc()) keeps such a QP from holding up
+     * the rest.  Not logged: the stalled queue asks again on every pass.
      */
-    struct dp_pending *p = pending_alloc(dp);
+    struct dp_pending *p = pending_alloc(dp, qp_id);
     if (!p) {
         return DP_POST_BUSY;
     }
@@ -4460,6 +4502,60 @@ static struct dp_inmsg *inmsg_find_held(struct dp_inmsg *head,
     return NULL;
 }
 
+/* Keep @m, an RNR_CANCEL that names no SEND here, for a SEND it overtook */
+static void dp_rx_rnr_cancelled_add(struct ionic_datapath *dp,
+                                    const struct dp_inmsg *m, uint64_t now)
+{
+    struct dp_rnr_cancelled *c = &dp->rnr_cancelled[dp->rnr_cancelled_next];
+
+    if (!c->valid) {
+        dp->rnr_cancelled_count++;
+    }
+    c->valid = true;
+    c->src_node = m->src_node;
+    c->src_qp_id = ernic_get_le32(m->buf + IONIC_WIRE_SRC_QP_OFF);
+    c->dst_qp_id = ernic_get_le32(m->buf + IONIC_WIRE_DST_QP_OFF);
+    c->req_id = ernic_get_le32(m->buf + IONIC_WIRE_REQ_ID_OFF);
+    c->at_ms = now;
+    dp->rnr_cancelled_next =
+        (dp->rnr_cancelled_next + 1U) % DP_RNR_CANCELLED_MAX;
+}
+
+/*
+ * Whether @m is a SEND that an RNR_CANCEL dp_rx_rnr_cancelled_add() kept
+ * names, which it then forgets, as it does those past DP_RNR_CANCELLED_MS.
+ */
+static bool dp_rx_rnr_cancelled_take(struct ionic_datapath *dp,
+                                     const struct dp_inmsg *m, uint64_t now)
+{
+    if (dp->rnr_cancelled_count == 0 || !inmsg_rnr_forever(m)) {
+        return false;
+    }
+
+    uint32_t src_qp_id = ernic_get_le32(m->buf + IONIC_WIRE_SRC_QP_OFF);
+    uint32_t dst_qp_id = ernic_get_le32(m->buf + IONIC_WIRE_DST_QP_OFF);
+    uint32_t req_id = ernic_get_le32(m->buf + IONIC_WIRE_REQ_ID_OFF);
+
+    for (uint32_t i = 0; i < DP_RNR_CANCELLED_MAX; i++) {
+        struct dp_rnr_cancelled *c = &dp->rnr_cancelled[i];
+
+        if (!c->valid) {
+            continue;
+        }
+        /* A unit test's clock can go back */
+        if (now > c->at_ms && now - c->at_ms > DP_RNR_CANCELLED_MS) {
+            c->valid = false;
+            dp->rnr_cancelled_count--;
+        } else if (c->src_node == m->src_node && c->src_qp_id == src_qp_id &&
+                   c->dst_qp_id == dst_qp_id && c->req_id == req_id) {
+            c->valid = false;
+            dp->rnr_cancelled_count--;
+            return true;
+        }
+    }
+    return false;
+}
+
 /*
  * Take the requesters' answers (inmsg_is_rnr_answer()) off @list, which a
  * pass has taken off the queue, apply each to the SEND it names there, and
@@ -4468,9 +4564,11 @@ static struct dp_inmsg *inmsg_find_held(struct dp_inmsg *head,
  * answers: a SEND its requester has cancelled must not be delivered because
  * a receive was posted before the pass reached the cancel, nor one whose
  * requester is still waiting be taken for gone before it reaches the
- * RNR_WAITING.
+ * RNR_WAITING.  A cancel that names no SEND on @list is kept, in case the
+ * SEND comes later (dp_rx_rnr_cancelled_add()).
  */
-static void dp_rx_apply_answers(struct dp_inmsg **list, uint64_t now,
+static void dp_rx_apply_answers(struct ionic_datapath *dp,
+                                struct dp_inmsg **list, uint64_t now,
                                 uint32_t *done, size_t *done_bytes)
 {
     struct dp_inmsg *answers = NULL;
@@ -4497,9 +4595,13 @@ static void dp_rx_apply_answers(struct dp_inmsg **list, uint64_t now,
         struct dp_inmsg *held = inmsg_find_held(*list, m, &prev);
 
         answers = m->next;
-        if (held && m->buf[IONIC_WIRE_OP_OFF] == IONIC_WIRE_RNR_WAITING) {
-            held->rnr_heard_ms = now;
-        } else if (held) {
+        if (m->buf[IONIC_WIRE_OP_OFF] == IONIC_WIRE_RNR_WAITING) {
+            if (held) {
+                held->rnr_heard_ms = now;
+            }
+        } else if (!held) {
+            dp_rx_rnr_cancelled_add(dp, m, now);
+        } else {
             if (prev) {
                 prev->next = held->next;
             } else {
@@ -4653,8 +4755,9 @@ void ionic_datapath_poll(struct ionic_datapath *dp)
      * from running out, and that of what its QP sent after it, which waits
      * behind it here.  The requester answers each NAK: with an RNR_WAITING,
      * or, if it no longer wants the SEND, an RNR_CANCEL, which drops it.
-     * dp_rx_apply_answers() applies them before anything is tried.  A
-     * requester that answers none for DP_RNR_ORPHAN_MS is taken for gone,
+     * dp_rx_apply_answers() applies them before anything is tried, and keeps
+     * a cancel that comes before its SEND, by another route, for the SEND.
+     * A requester that answers none for DP_RNR_ORPHAN_MS is taken for gone,
      * and the SEND fails.
      */
     struct dp_inmsg *defer_head = NULL;
@@ -4674,12 +4777,20 @@ void ionic_datapath_poll(struct ionic_datapath *dp)
                 queued, queued_bytes, now - dp->rx_crowded_ms);
     }
 
-    dp_rx_apply_answers(&list, now, &done, &done_bytes);
+    dp_rx_apply_answers(dp, &list, now, &done, &done_bytes);
 
     while (list) {
         struct dp_inmsg *m = list;
         list = m->next;
         m->next = NULL;
+
+        /* A SEND its cancel overtook, dropped as it would have been */
+        if (!m->first_try_ms && dp_rx_rnr_cancelled_take(dp, m, now)) {
+            done++;
+            done_bytes += m->len;
+            dp_inmsg_free(m);
+            continue;
+        }
 
         bool blocked = false;
         if (!inmsg_is_response(m)) {

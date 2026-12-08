@@ -38,7 +38,10 @@
   so. The request now waits on its send queue until one of the others is
   answered, as it already did when the connection had no room for it. A
   UD datagram to another node waits the same way, where it was dropped
-  before, though it still completed successfully.
+  before, though it still completed successfully. A QP with requests
+  outstanding can't take the last free entries, one for each QP with
+  none, so every QP can always have a request outstanding, however many
+  the others hold.
 * **`ernicctl vm-launch` works again.** It started guests with
   qemu-minimal's `run-vm` script, which qemu-minimal has since removed, so
   it failed with `run-vm not found`. It now boots them with
