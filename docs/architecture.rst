@@ -1237,17 +1237,22 @@ its own. Two parts of RoCE's error handling are imitated:
   sends the requester an RNR NAK, which puts back the 30-second
   timeout of the request, and of the requests its QP sent after
   it, which wait behind it, as a real requester retries them
-  all. The requester answers each NAK: that it is still waiting,
-  or, if it no longer has the request, with a cancel, which
-  drops the SEND. It also sends a cancel unasked when it flushes,
-  destroys or times out such a SEND, so the SEND isn't delivered
-  after the guest was told it failed. A cancel can overtake its
-  SEND, which the manager may still be relaying, so one that
-  names no SEND is kept for 30 seconds. A requester that answers
-  no NAK for 30 seconds is taken for gone, and the SEND fails.
-  Other finite counts all get 5 seconds. If the SENDs waiting,
-  and what waits behind them, fill the queue and keep another
-  message out, they get half a second, whatever their count (see
+  all. It stops short of those whose replies, with those of the
+  other requests so held for the same node, could pass 16 MiB,
+  half of what that node is sure to have room to send back;
+  they time out as before, so what waits can't stop the other
+  QPs' traffic to the node. The requester answers each NAK: that
+  it is still waiting, or, if it no longer has the request, with
+  a cancel, which drops the SEND. It also sends a cancel unasked
+  when it flushes, destroys or times out such a SEND, so the
+  SEND isn't delivered after the guest was told it failed. A
+  cancel can overtake its SEND, which the manager may still be
+  relaying, so one that names no SEND is kept for 30 seconds. A
+  requester that answers no NAK for 30 seconds is taken for
+  gone, and the SEND fails. Other finite counts all get 5
+  seconds. If the SENDs waiting, and what waits behind them,
+  fill the queue and keep another message out, they get half a
+  second, whatever their count (see
   `When a Node Falls Behind`_). A SEND to a QP of the same
   device waits the same way, on its send queue.
 - **Lost peer.** A request whose reply never arrives completes

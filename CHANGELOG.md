@@ -14,9 +14,12 @@
   the SENDs waiting for receives fill that node's inbound queue for half
   a second. A node holding such a SEND for another node tells it so every
   5 seconds, so neither the request nor the requests its QP sent after it,
-  which wait behind it, time out there after 30 seconds. The node drops
-  the SEND as soon as the requester no longer wants it, because its QP was
-  flushed or destroyed or the request timed out, and fails it if the
+  which wait behind it, time out there after 30 seconds. Those whose
+  replies, with those of the other requests waiting so for the same node,
+  could pass 16 MiB still time out, so that what waits can't stop other
+  QPs' traffic to that node; only large READs come near it. The node
+  drops the SEND as soon as the requester no longer wants it, because its
+  QP was flushed or destroyed or the request timed out, and fails it if the
   requester answers none of those messages for 30 seconds, as when its
   node has died. While it waits, the SEND counts as one RNR NAK every 5
   seconds in `resp_tx_rnr_retry_err`, not one every pass (see Changed for

@@ -457,6 +457,9 @@ struct dp_pending {
      * IONIC_WIRE_RNR_CANCEL names if the request is dropped unanswered */
     bool rnr_forever;
     uint32_t dest_qp_id;
+    /* An RNR NAK has put its deadline back (pending_rnr_hold()), so its
+     * reply_bytes count against DP_RNR_HELD_REPLY_MAX */
+    bool rnr_held;
 };
 
 /*
@@ -465,6 +468,19 @@ struct dp_pending {
  */
 _Static_assert(ERNIC_MESH_REPLY_BUDGET >= ERNIC_MESH_MAX_MSG,
                "ERNIC_MESH_REPLY_BUDGET must hold the largest reply");
+
+/*
+ * Most of a node's ERNIC_MESH_REPLY_BUDGET that the requests whose deadlines
+ * RNR NAKs put back may keep, for as long as their SEND waits for a receive.
+ * What is left holds the largest reply, so the other QPs' requests to the
+ * node get through once their own earlier ones are answered.  A request past
+ * it is left to time out at PENDING_MS, as it would without the NAKs.  Room
+ * for a bare reply to every entry of the pending table, so SENDs and WRITEs
+ * alone never reach it.
+ */
+#define DP_RNR_HELD_REPLY_MAX (ERNIC_MESH_REPLY_BUDGET - ERNIC_MESH_MAX_MSG)
+_Static_assert(DP_RNR_HELD_REPLY_MAX >= MAX_PENDING * IONIC_WIRE_HDR_LEN,
+               "held SENDs and WRITEs must never reach DP_RNR_HELD_REPLY_MAX");
 
 /* A mesh message parked by the receive thread; private to the .c. */
 struct dp_inmsg;
@@ -588,8 +604,10 @@ struct ionic_datapath {
      * which a guest can have it log once per work request,
      * @log_ud_unroutable sq_send()'s for each datagram that has nowhere to
      * go, and @log_rnr_orphan ionic_datapath_poll()'s for each SEND whose
-     * requester stops answering RNR NAKs, which a peer can have it log once
-     * per SEND.
+     * requester stops answering RNR NAKs, and @log_rnr_held
+     * pending_rnr_hold()'s for each RNR NAK that finds
+     * DP_RNR_HELD_REPLY_MAX reached, which a peer can have it log once per
+     * SEND or NAK.
      */
     bool rx_crowded;
     uint64_t rx_crowded_ms;
@@ -602,6 +620,7 @@ struct ionic_datapath {
     ErnicLogLimit log_cq_error;
     ErnicLogLimit log_ud_unroutable;
     ErnicLogLimit log_rnr_orphan;
+    ErnicLogLimit log_rnr_held;
 
     /*
      * Why the last transfer stopped short.  A byte count on its own cannot

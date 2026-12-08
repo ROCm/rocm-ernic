@@ -2628,28 +2628,76 @@ static void pending_rnr_cancel(const struct ionic_datapath *dp,
     (void)dp_mesh_tx(dp, p->dest_node, 0, &h, NULL, 0, true);
 }
 
+/* A pending entry's seq and its index in ionic_datapath.pending, to sort */
+struct pending_order {
+    uint64_t seq;
+    int index;
+};
+
+/* For qsort(): struct pending_order, by seq */
+static int pending_order_cmp(const void *a, const void *b)
+{
+    const struct pending_order *pa = a;
+    const struct pending_order *pb = b;
+
+    return (pa->seq > pb->seq) - (pa->seq < pb->seq);
+}
+
 /*
  * An RNR NAK from p's node says p, a SEND marked IONIC_WIRE_F_RNR_FOREVER,
  * is held there for want of a receive.  So is every request p's QP sent that
  * node after it: that node holds them behind it, in order, as a real
  * responder drops what follows the PSN it NAKed and the requester sends it
- * all again.  Put back the deadline of each.
+ * all again.  Put back the deadline of each, in order, until the replies
+ * the requests so held may bring would pass DP_RNR_HELD_REPLY_MAX of the
+ * node's budget; the rest are left to time out.
  */
 static void pending_rnr_hold(struct ionic_datapath *dp,
                              const struct dp_pending *p)
 {
+    struct pending_order chain[MAX_PENDING];
+    uint32_t n = 0;
+    uint64_t held = 0;
     uint64_t deadline = ionic_dp_now_ms(dp) + PENDING_MS;
 
     for (int i = 0; i < MAX_PENDING; i++) {
         struct dp_pending *e = &dp->pending[i];
 
+        if (!e->valid || e->dest_node != p->dest_node) {
+            continue;
+        }
         /* By seq, not req_id: other QPs' requests can take req_id half way
          * round while p is held, past which comparing req_ids would put what
          * came after p before it */
-        if (e->valid && e->qp_id == p->qp_id && e->dest_node == p->dest_node &&
-            e->seq >= p->seq) {
-            e->deadline_ms = deadline;
+        if (e->qp_id == p->qp_id && e->seq >= p->seq) {
+            chain[n].seq = e->seq;
+            chain[n].index = i;
+            n++;
+        } else if (e->rnr_held) {
+            held += e->reply_bytes;
         }
+    }
+
+    qsort(chain, n, sizeof(chain[0]), pending_order_cmp);
+    for (uint32_t i = 0; i < n; i++) {
+        struct dp_pending *e = &dp->pending[chain[i].index];
+
+        if (!e->rnr_held && held + e->reply_bytes > DP_RNR_HELD_REPLY_MAX) {
+            if (ionic_dp_log_ok(dp, &dp->log_rnr_held,
+                                "requests left to time out")) {
+                vfu_log(dp->vfu_ctx, LOG_WARNING,
+                        "ionic_datapath: QP %u's requests held behind its "
+                        "SEND to node %u would keep %" PRIu64 " bytes of "
+                        "replies; request %u and those after it are left to "
+                        "time out",
+                        p->qp_id, p->dest_node, held + e->reply_bytes,
+                        e->req_id);
+            }
+            return;
+        }
+        e->rnr_held = true;
+        held += e->reply_bytes;
+        e->deadline_ms = deadline;
     }
 }
 
@@ -4753,7 +4801,8 @@ void ionic_datapath_poll(struct ionic_datapath *dp)
      * Such a SEND otherwise waits for as long as it takes, and its
      * requester is told every DP_RNR_NAK_MS, which keeps its own PENDING_MS
      * from running out, and that of what its QP sent after it, which waits
-     * behind it here.  The requester answers each NAK: with an RNR_WAITING,
+     * behind it here, up to DP_RNR_HELD_REPLY_MAX of replies.  The
+     * requester answers each NAK: with an RNR_WAITING,
      * or, if it no longer wants the SEND, an RNR_CANCEL, which drops it.
      * dp_rx_apply_answers() applies them before anything is tried, and keeps
      * a cancel that comes before its SEND, by another route, for the SEND.

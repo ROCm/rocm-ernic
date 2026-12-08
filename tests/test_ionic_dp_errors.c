@@ -3540,6 +3540,7 @@ enum rf_scenario {
     RF_NAK,            /* held past PENDING_MS, each NAK answered */
     RF_BEHIND,         /* a WRITE behind it, past PENDING_MS */
     RF_BEHIND_WRAP,    /* the same, 2^31 req_ids after the SEND */
+    RF_HELD_BUDGET,    /* READs behind it that fill node 1's reply budget */
     RF_ORPHAN,         /* no NAK answered, until DP_RNR_ORPHAN_MS */
     RF_ORPHAN_RECV,    /* the same, a receive posted at DP_RNR_ORPHAN_MS */
     RF_LATE_WAITING,   /* only the last answer arrives, at DP_RNR_ORPHAN_MS */
@@ -3744,6 +3745,57 @@ static const char *rf_gone(struct ionic_datapath *dp, bool destroy,
 }
 
 /*
+ * A READ whose reply, header included, is half of ERNIC_MESH_REPLY_BUDGET
+ * less half a header: two of them and a SEND's ACK take all of it.
+ */
+#define RF_BIG_READ                                        \
+    ((ERNIC_MESH_REPLY_BUDGET / 2U) - IONIC_WIRE_HDR_LEN - \
+     (IONIC_WIRE_HDR_LEN / 2U))
+
+/*
+ * QP_A's held SEND, and two READs behind it whose replies, with the SEND's,
+ * take all of node 1's reply budget, so QP_B's WRITE to node 1 waits.  The
+ * NAKs keep only the SEND, as the READs would pass DP_RNR_HELD_REPLY_MAX:
+ * they time out just past PENDING_MS, and QP_B's WRITE goes in the next
+ * pass.
+ */
+static const char *rf_held_budget(struct ionic_datapath *dp)
+{
+    struct wqe w = READ_OK;
+    const char *why;
+
+    w.len = RF_BIG_READ;
+    remote(dp, QP_B);
+    rf_send(dp, 7);
+    post_send(dp, QP_A, &w);
+    post_send(dp, QP_A, &w);
+    if (g_nwire != 3) {
+        return "the SEND and both READs weren't sent";
+    }
+    wire_feed(dp);
+    poll_at(dp, T0);
+    ionic_datapath_set_dest(dp, QP_B, QP_A, PEER_NODE);
+    post_send(dp, QP_B, &WRITE_OK);
+    if (g_nwire != 0 || !dp->qp[QP_B].sq_busy) {
+        return "QP_B's WRITE didn't wait for the full reply budget";
+    }
+
+    why = rf_rounds(dp, PEER_NODE, T0 + PENDING_MS);
+    if (why) {
+        return why;
+    }
+    poll_at(dp, T0 + PENDING_MS + 1);
+    if (dp->cq[CQ_ID].prod != 2 || !cq_has_error(dp)) {
+        return "the READs didn't time out, alone, at PENDING_MS + 1";
+    }
+    poll_at(dp, T0 + PENDING_MS + 2);
+    return g_nwire == 1 && rf_hdr(0).op == IONIC_WIRE_WRITE &&
+                   rf_hdr(0).src_qp_id == QP_B && !dp->qp[QP_B].sq_busy
+               ? NULL
+               : "QP_B's WRITE wasn't sent once the READs timed out";
+}
+
+/*
  * QP_A's SEND is overtaken, as on another route, by the RNR_CANCEL that
  * QP_A's flush sends, which comes in as from node @from, and comes in @after
  * ms after it, when QP_B has a receive.  A cancel from node 1 is kept for
@@ -3914,6 +3966,8 @@ static const char *rf_run(struct ionic_datapath *dp, enum rf_scenario scenario)
         return rf_behind(dp, false);
     case RF_BEHIND_WRAP:
         return rf_behind(dp, true);
+    case RF_HELD_BUDGET:
+        return rf_held_budget(dp);
     /* NAKs that go unanswered, or whose answers come from node 2, leave
      * node 1 to take the SEND for gone at DP_RNR_ORPHAN_MS, unless an
      * answer is queued by then */
@@ -4012,6 +4066,8 @@ static void check_rnr_forever(void)
         const char *expected;
         enum rf_scenario scenario;
     } rows[] = {
+        /* What RNR retry 7 changes: a local SEND waits, a remote one is
+         * marked */
         {"positive",
          "a SEND at RNR retry 7 to a QP of this device with no receive, for "
          "10 x RNR_RETRY_MS",
@@ -4022,6 +4078,7 @@ static void check_rnr_forever(void)
          "it is marked IONIC_WIRE_F_RNR_FOREVER", RF_FLAG},
         {"negative", "a SEND at RNR retry 6, and a WRITE at 7",
          "neither is marked", RF_NO_FLAG},
+        /* A held SEND's RNR NAKs, and the deadlines they put back */
         {"boundary",
          "the marked SEND, held for want of a receive, at DP_RNR_NAK_MS - 1, "
          "DP_RNR_NAK_MS and RNR_RETRY_MS + 1",
@@ -4045,6 +4102,13 @@ static void check_rnr_forever(void)
          "req_id's wrap doesn't stop the NAKs keeping the WRITE's request "
          "from timing out",
          RF_BEHIND_WRAP},
+        {"corner",
+         "two READs behind the held SEND whose replies fill node 1's reply "
+         "budget, and QP_B's WRITE to node 1 waiting for room",
+         "the NAKs keep only the SEND; the READs time out at PENDING_MS, "
+         "and QP_B's WRITE is sent",
+         RF_HELD_BUDGET},
+        /* NAKs no one answers: the requester is taken for gone */
         {"boundary",
          "the SEND held, its NAKs lost, at DP_RNR_ORPHAN_MS - 1 and "
          "DP_RNR_ORPHAN_MS",
@@ -4064,6 +4128,8 @@ static void check_rnr_forever(void)
         {"corner", "each NAK answered with RNR_WAITING, but from node 2",
          "the answers don't count: the SEND fails at DP_RNR_ORPHAN_MS",
          RF_OTHER_WAITING},
+        /* RNR_CANCEL: sent when the requester drops the request, and
+         * applied whenever it comes, even before its SEND */
         {"positive", "the SEND lost, and QP_A's request timing out",
          "an RNR_CANCEL naming the SEND goes to node 1 at once", RF_TIMED_OUT},
         {"negative", "the same at RNR retry 6", "nothing is sent",
@@ -4088,6 +4154,7 @@ static void check_rnr_forever(void)
          "an RNR_CANCEL goes at once, and drops the SEND", RF_DESTROYED},
         {"positive", "QP_A flushed, and that RNR_CANCEL lost",
          "the next NAK draws another, which drops the SEND", RF_STALE_NAK},
+        /* Messages from the wrong node, or malformed, change nothing */
         {"corner", "the RNR NAK coming from node 2 instead",
          "node 2 is told to drop the SEND, and QP_A's request times out at "
          "PENDING_MS",
