@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ernic_attributes.h - compiler attributes C11 has no spelling for
  *
@@ -5,13 +10,6 @@
  * other compilers, where the code is the same without it. What C11 can
  * say itself is written directly: _Alignas, _Noreturn, _Static_assert.
  * Clang's thread-safety annotations are in qemu/clang-tsa.h.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- *
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef ERNIC_ATTRIBUTES_H

@@ -1,6 +1,10 @@
-# `minimal_forward.json`
-
+<!--
 Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+
+SPDX-License-Identifier: MIT
+-->
+
+# `minimal_forward.json`
 
 Hand-written, not `p4c` output. It is the **positive fixture** for the bmv2
 JSON loader in `src/p4/p4_json.{c,h}`: the smallest program that touches every

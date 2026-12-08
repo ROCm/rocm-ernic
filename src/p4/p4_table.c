@@ -1,8 +1,10 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_table.c — the entry store and the match units
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <errno.h>

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * nvmeof_target.h — in-process NVMe over Fabrics controller
  *
@@ -7,9 +12,6 @@
  * lets the whole controller run under CTest with a plain byte array
  * standing in for guest memory, while the ionic data path in the server
  * supplies callbacks backed by vfio-user DMA.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef NVMEOF_TARGET_H

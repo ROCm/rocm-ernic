@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # The project in a directory of a larger repository, as it will be in
 # rocm-systems (emulation/ernic/), with its workflows and actions at the
 # top, beside another project's. tests/test_nested_checkout.sh checks

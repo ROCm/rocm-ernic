@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * The GNU and Linux extensions the project uses.
  *
@@ -11,9 +16,6 @@
  *
  * The ernic-feature-macros test fails if any other file is compiled with
  * _GNU_SOURCE or another feature-test macro.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef ERNIC_GNU_H

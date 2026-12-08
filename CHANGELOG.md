@@ -751,6 +751,15 @@
 
 ### Changed
 
+* **rocm-ernic is now MIT-licensed, apart from a few files.** The
+  emulator under `src/`, the tests under `tests/`, and the fuzz harnesses
+  in `nix/analysis/fuzz/` were `GPL-2.0-or-later`; AMD's files there are
+  now MIT, like the rest of the repository. The QEMU-derived code in
+  `src/pvrdma/` and `tests/test_write_imm.c` stay `GPL-2.0-or-later`, and
+  the `ernic_p4` kernel module stays `GPL-2.0`. Because the server is
+  built from `src/pvrdma/`, its package still installs `LICENSE_GPL.md`
+  beside `LICENSE.md`. AMD's notices now all take the same form, at the
+  top of the file. See `LICENSE.md`.
 * The GitHub workflows and composite actions are named `ernic-*`, the
   names they keep in rocm-systems, where they share `.github/` with other
   projects': `build-and-test.yml` is `ernic-build-and-test.yml`,

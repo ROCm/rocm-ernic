@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for ionic_bar0_classify() in ionic/ionic_bar.h.
  *
@@ -7,12 +12,6 @@
  * the server, so a client can't reach the out-of-bounds cases; they are
  * here instead: a negative offset, and a count that would wrap when added
  * to the offset.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <inttypes.h>

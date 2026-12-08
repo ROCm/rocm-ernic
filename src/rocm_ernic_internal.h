@@ -1,11 +1,13 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Internal Device Structure for ROCm ERNIC (Emulated RDMA NIC)
  *
  * This header defines our main device structure without including QEMU headers.
  * We use opaque handles to hide QEMU types.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef ROCM_ERNIC_INTERNAL_H

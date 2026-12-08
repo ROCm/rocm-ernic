@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * NIC profiles for the ionic emulator.
  *
@@ -25,12 +30,6 @@
  * key, later layers winning.  Validation is strict: an unknown section or
  * key, a bad type or a value out of range names the source, line and key,
  * so a typo can never silently leave a default in place.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef IONIC_PROFILE_H

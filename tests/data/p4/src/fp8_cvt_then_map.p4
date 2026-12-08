@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * An action that calls the extern twice: a conversion, and then an
  * arithmetic the request cannot be.
@@ -18,9 +23,6 @@
  *       -I build-p4c/p4include \
  *       -o tests/data/p4/fp8_cvt_then_map.json \
  *       tests/data/p4/src/fp8_cvt_then_map.p4
- *
- * Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
- * SPDX-License-Identifier: MIT
  */
 
 #include <core.p4>

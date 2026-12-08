@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Run examples from the RDMA-Tutorial
 # (https://github.com/jcxue/RDMA-Tutorial) between two VMs: the
 # server on VM1 and the client on VM2, so every verb crosses the

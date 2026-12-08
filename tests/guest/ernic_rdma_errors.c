@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ernic-rdma-errors: make the RDMA errors rocm-ernic counts happen on a real
  * ionic_rdma device in a guest, and check its hw_counters moved by exactly
@@ -15,12 +20,6 @@
  * expected: ...; got: ..." per row and exits 1 if any row failed.
  *
  * usage: ernic-rdma-errors [-d DEVICE] [-g GID_INDEX]
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <dirent.h>

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Guest-side end-to-end test of the P4 format conversion, and its
  * throughput.
@@ -23,12 +28,6 @@
  * Exits 0 on success, 77 when there is nothing to run against (no
  * emulated device, or no /dev/ernic-p4 because the server was started
  * without --p4-guest-scope), and 1 on any failure.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

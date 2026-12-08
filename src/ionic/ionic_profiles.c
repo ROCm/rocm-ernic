@@ -1,15 +1,14 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * The built-in NIC profiles, as ini text.
  *
  * Each is parsed by the same loader as a profile file, so a built-in can't
  * use anything a file can't.  The same text ships in profiles/ for users to
  * copy and edit; tests/test_ionic_profile.c fails if the two differ.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <stddef.h>

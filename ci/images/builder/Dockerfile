@@ -1,9 +1,8 @@
 # syntax=docker/dockerfile:1
-#
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # The CI builder image: what the VM lanes run in. It has QEMU with the
 # vfio-user client, libvfio-user to build the server against, the tools
 # that boot and provision a guest (cloud-localds, ssh, ansible-core), and

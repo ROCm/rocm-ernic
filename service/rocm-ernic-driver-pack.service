@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Oneshot service that builds the rocm-ernic driver
 # tarball for distribution to VMs.
 #

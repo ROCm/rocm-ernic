@@ -1,3 +1,7 @@
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """A small test runner, in the shape the C and shell tests already use.
 
 Each test is a function taking the Suite. It reports with check(), and
@@ -7,10 +11,6 @@ still report. The process exits non-zero if anything failed.
 Nothing here skips. Every test registered with CTest has to run without
 a VM, RDMA hardware, or root, so a skip would hide a broken test rather
 than excuse one.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import sys

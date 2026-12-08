@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * RDMA Backend: TCP mesh - connections
  *
@@ -7,13 +12,6 @@
  * mesh: the receive thread, one per connection, which hands each message to
  * its type's handler (tcp_recv_dispatch()), and the accept thread, which
  * hands each incoming connection to the manager or the worker.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- *
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include "rdma/rdma_backend_tcp_priv.h"

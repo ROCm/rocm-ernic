@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # The project in a directory of a larger repository, as it will be in
 # rocm-systems: a copy of the files git tracks in SOURCE_DIR, put in
 # emulation/ernic/ of a scratch repository, with its workflows and actions
@@ -16,9 +19,6 @@
 #
 # The copy is of the working tree, so uncommitted changes to tracked files
 # are tested, but untracked files, such as notes, aren't copied.
-#
-# Copyright (C) Advanced Micro Devices, Inc.
-# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Usage: test_nested_checkout.sh SOURCE_DIR [CMAKE_ARG...]
 #   SOURCE_DIR  a git checkout of the project

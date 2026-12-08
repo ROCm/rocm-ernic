@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # fetch-p4c.sh
 #
 # Put a working p4c into a private directory, so the P4 programs under

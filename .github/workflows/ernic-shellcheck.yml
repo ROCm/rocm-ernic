@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Run ShellCheck (https://www.shellcheck.net/) over the shell scripts;
 # actionlint, which runs ShellCheck on the workflows' run: blocks; and
 # tools/check-embedded-shell.py, which runs it on the shell inside other

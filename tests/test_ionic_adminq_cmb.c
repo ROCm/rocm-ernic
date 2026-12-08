@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for where CREATE_QP puts a ring in the CMB.
  *
@@ -19,12 +24,6 @@
  * ionic_adminq_priv.h, and stubs its external symbols with
  * ionic_adminq_fakes.h, whose ionic_datapath_set_qp_cmb() records what it
  * was given.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <stdbool.h>

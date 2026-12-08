@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Raise RLIMIT_MEMLOCK for RDMA.
 #
 # Every verbs resource -- MRs, CQ and QP rings -- is pinned, and the

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the growable arrays (ernic_vec.h).
  *
@@ -12,12 +17,6 @@
  * case can fail the next growth.  That must abort, as must an index past the
  * end, an element size of 0, and a copy between vectors of different element
  * sizes.  Each of those runs in a child process, which must die by SIGABRT.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

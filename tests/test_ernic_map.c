@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the hash maps (ernic_map.h).
  *
@@ -14,12 +19,6 @@
  * Running out of memory must abort, as must removing through a walk that
  * isn't at an entry.  Each of those runs in a child process, which must die
  * by SIGABRT with ernic_log_fatal()'s message.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

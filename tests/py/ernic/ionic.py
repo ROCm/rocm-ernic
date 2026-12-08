@@ -1,3 +1,7 @@
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 # pylint: disable=too-many-lines  # driver helpers grow with device feature set
 """The ionic driver, as a guest kernel would run it, over vfio-user.
 
@@ -15,10 +19,6 @@ The one structural difference from the C harness: there, ih_poll() runs
 a pass of the server's loop, so a completion is ready the moment the
 doorbell returns. Here the server polls on its own thread of control, so
 everything that waits for the device waits with a deadline.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import struct

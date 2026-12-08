@@ -1,14 +1,13 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Allocation that aborts when out of memory.  See ernic_alloc.h.
  *
  * Every allocation here goes through malloc(), calloc(), or realloc(), so a
  * test that fails them with --wrap reaches these too.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include "ernic_alloc.h"

@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # The guest image has no SSH key or password: ernicctl vm-launch
 # authorizes a key at each boot, and without one, nobody can log in to
 # the guests it boots, so fail now, before anything is built.

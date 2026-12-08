@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # image-tag.sh
 #
 # Prints the tag of a CI image, which names its contents: a prefix for

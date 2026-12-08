@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # CI test for the ionic emulation path, which is the default device mode.
 # Verifies the server starts correctly across all backends and that the PCI
 # device identity is correct.

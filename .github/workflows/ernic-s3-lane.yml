@@ -1,6 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
+
 name: ernic - S3 Lane
 
 # The S3-over-RDMA system-test lane, factored out of
@@ -42,7 +43,7 @@ jobs:
     container:
       # ci/images/image-tag.sh --write builder keeps the tag; see the
       # loopback job in ernic-system-tests.yml.
-      image: ghcr.io/rocm/rocm-ernic/ci-builder:qemu11.1.1-vfu.5b9c722-901926273c32
+      image: ghcr.io/rocm/rocm-ernic/ci-builder:qemu11.1.1-vfu.5b9c722-18eadc38858f
       # --user root, since the image's default user is ci, and --init,
       # which makes PID 1 an init that reaps orphans: see the loopback
       # job in ernic-system-tests.yml.

@@ -1,3 +1,7 @@
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """PCI configuration-space values, from the header the server is built with.
 
 The tests read the device's config space with the register offsets and
@@ -7,10 +11,6 @@ which prints the values from the header itself, and :func:`load` reads
 them. The helpers below read and write config space through a
 :class:`ernic.vfu.VfioUserClient` with those values, and
 :class:`ResetRegs` reads the device's registers that a reset puts back.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 # Bandit flags the import itself. The one call below is marked with the

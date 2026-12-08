@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 # The hyphenated script name is not a valid module name. Enabling it again
 # at once still covers the module's name, but no name inside it.
 # pylint: disable=invalid-name
@@ -21,10 +25,6 @@ committed so a plain ``sphinx-build`` renders a complete page.
 A parse that comes back empty, or a name without an offset, is an
 error rather than a short list: a silently empty table is exactly the
 staleness this exists to prevent.
-
-Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
-
-SPDX-License-Identifier: MIT
 """
 
 import argparse

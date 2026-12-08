@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_adminq.c — ionic RDMA admin queue service layer
  *
@@ -10,9 +15,6 @@
  *   4. Rings the EQ to trigger an interrupt so the driver collects the CQE.
  *
  * Wire formats are defined in ionic_fw.h (kernel-tools pinned ref).
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <errno.h>

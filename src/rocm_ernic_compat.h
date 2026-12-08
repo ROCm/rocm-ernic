@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Compatibility Bridge: RDMA Device ↔ libvfio-user
  *
@@ -11,9 +16,6 @@
  *   ernic_mesh.h   the TCP mesh, for the data path
  *
  * rocm_ernic_compat.c implements all three.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef ROCM_ERNIC_COMPAT_H

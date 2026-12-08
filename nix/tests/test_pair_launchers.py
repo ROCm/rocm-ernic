@@ -1,8 +1,8 @@
-"""Positive, negative, boundary and corner cases for packaged pair launchers.
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
 
-Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
-SPDX-License-Identifier: MIT
-"""
+"""Positive, negative, boundary and corner cases for packaged pair launchers."""
 
 import os
 from pathlib import Path

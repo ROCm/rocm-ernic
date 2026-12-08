@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * nvmeof_kv.h — the key-value store behind an NVMe KV namespace
  *
@@ -5,9 +10,6 @@
  * the caller moves bytes in and out through the target's DMA callbacks, so
  * this is testable with a plain byte array and runs under CTest without a
  * VM, RDMA hardware, or root — the same split nvmeof_target.h describes.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef NVMEOF_KV_H

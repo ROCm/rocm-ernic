@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # Smoke-test: start rocm-ernic, verify the socket appears,
 # and check the server log for the expected ionic startup banner.
 # Exit 0 = pass, exit 1 = fail.

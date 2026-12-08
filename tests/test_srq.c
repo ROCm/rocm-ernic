@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Shared receive queue smoke test, run inside a guest against the emulated
  * ernic.
@@ -27,12 +32,6 @@
  * validation failure. The 77 path is expected until the guest carries the
  * ionic SRQ driver -- the series is in rdma/for-next; before it, ionic_rdma
  * never sets max_srq at all.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <stdint.h>

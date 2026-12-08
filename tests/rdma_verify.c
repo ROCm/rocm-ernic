@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * rdma_verify.c — guest-side verbs payload check for the ionic emulator
  *
@@ -11,12 +16,6 @@
  *
  *   cc -o rdma_verify rdma_verify.c -libverbs
  *   ./rdma_verify <device>
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <inttypes.h>

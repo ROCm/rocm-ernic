@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_datapath_s3.c — the data path's side of the S3 target
  *
@@ -6,9 +11,6 @@
  * which claims the guest's transmitted frames for the store's address and
  * answers through the guest's receive queue; object payloads move by RDMA
  * through the DMA callbacks, against the rkey each request names.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <inttypes.h>

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_eth_net.c — host network backend for the emulated ionic NIC
  *
@@ -10,9 +15,6 @@
  * The fd is non-blocking and drained from the server's existing poll loop --
  * no thread is spawned, because every DMA into guest memory has to stay on
  * the thread that owns the vfio-user context.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <errno.h>

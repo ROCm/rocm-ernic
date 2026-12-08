@@ -1,11 +1,11 @@
-/*
- * Stub for QEMU PCIDevice
- * Minimal definitions to make PVRDMA code compile with libvfio-user
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
  */
 
 /*
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
+ * Stub for QEMU PCIDevice
+ * Minimal definitions to make PVRDMA code compile with libvfio-user
  */
 
 #ifndef QEMU_PCI_DEVICE_H

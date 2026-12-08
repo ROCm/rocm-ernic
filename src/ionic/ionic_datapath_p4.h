@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_datapath_p4.h — put the P4 pipeline on the data path
  *
@@ -5,9 +10,6 @@
  * ionic_device.c gives the data path its engine; the pipeline's fp8 extern
  * calls the arithmetic and the conversion, and the tests call them
  * directly.  The rest of the device doesn't need them.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef IONIC_DATAPATH_P4_H

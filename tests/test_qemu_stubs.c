@@ -1,5 +1,9 @@
-/*
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
  *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Unit tests for the bitmap and thread stubs in qemu_stubs.c.
  *
  * The bitmap's storage word is unsigned long, which is 32 or 64 bits
@@ -27,12 +31,6 @@
  * misuse first. The results the wrappers treat as normal must not abort:
  * trylock on a mutex another thread holds, and a timed wait whose deadline
  * has passed.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

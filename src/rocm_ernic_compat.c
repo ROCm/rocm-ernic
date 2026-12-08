@@ -1,12 +1,14 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Compatibility Bridge Implementation
  *
  * This file implements the wrapper functions that isolate QEMU code from
  * our libvfio-user server: rocm_ernic_compat.h, ernic_rm.h and ernic_mesh.h.
  * Only this file includes QEMU headers.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <stdbool.h>

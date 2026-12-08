@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ernic_gid.h - IPv4 addresses in GIDs, and GIDs as text
  *
@@ -7,12 +12,6 @@
  *   [0:9]   zero
  *   [10:11] 0xff 0xff
  *   [12:15] the IPv4 address, in network order
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef ERNIC_GID_H

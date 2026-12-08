@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_engine.c — match-action pipeline execution
  *
@@ -7,9 +12,6 @@
  * frame is forwarded unchanged to the other port, byte-for-byte what the
  * emulator does without the engine, so turning the engine on changes
  * nothing until a program is loaded.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <errno.h>

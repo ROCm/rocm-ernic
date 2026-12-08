@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * The same policy as fp8_policy.p4, with the drop left out of the action
  * that calls the extern -- a program written the way one plausibly would
@@ -24,9 +29,6 @@
  *
  * --emit-externs is required: without it p4c refuses an extern it does
  * not already know.
- *
- * Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
- * SPDX-License-Identifier: MIT
  */
 
 #include <core.p4>

@@ -1,10 +1,12 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * nvmeof_target_priv.h — NVMe-oF controller internals, for its unit test
  *
  * Only nvmeof_target.c and tests/test_nvmeof_target.c include this.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef NVMEOF_TARGET_PRIV_H

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * test_nvmeof_kv_compact.c — unit tests for kv_compact()
  *
@@ -12,12 +17,6 @@
  * --wrap=calloc routes kv_compact()'s calloc through __wrap_calloc, which
  * can be armed to return NULL once so the allocation-failure path is
  * reachable without changing production code.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <stdbool.h>

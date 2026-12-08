@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * libFuzzer harness for the per-frame classification the emulated ionic NIC
  * does on every Ethernet frame: the destination MAC class the lif_stats
@@ -22,12 +27,6 @@
  * on every run; a failing seed aborts before any fuzzing starts.  With
  * FUZZ_EMIT_SEEDS=1 it also writes them into the current directory as a seed
  * corpus.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <fcntl.h>

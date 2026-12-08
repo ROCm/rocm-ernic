@@ -65,13 +65,13 @@ features, and the API reference.
 
 ## License
 
-[MIT](LICENSE.md) for the build system, documentation, and the deployment and automation code;
-everything under `src/` and `tests/`, and the fuzz harnesses in
-`nix/analysis/fuzz/`, is `GPL-2.0-or-later` unless its per-file SPDX declaration
-says otherwise. The patches under `ansible/files/patches/` take the licenses of
-the Linux and rdma-core files they modify. The per-file SPDX header is
-authoritative; see
-[LICENSE.md](LICENSE.md) for details.
+[MIT](LICENSE.md), apart from a few files: the QEMU-derived code in
+`src/pvrdma/`, which the server is built from, is `GPL-2.0-or-later`, as is
+`tests/test_write_imm.c`; the guest kernel module in `drivers/ernic_p4/` is
+`GPL-2.0`; the patches under `ansible/files/patches/` take the licenses of the
+Linux and rdma-core files they modify; and some test data and tutorial patches
+from other projects are `Apache-2.0`. The per-file SPDX header is
+authoritative; see [LICENSE.md](LICENSE.md) for the full list.
 
 <!-- References -->
 

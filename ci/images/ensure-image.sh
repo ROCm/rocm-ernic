@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # ensure-image.sh
 #
 # Makes sure a CI image is published under the tag image-tag.sh gives it.

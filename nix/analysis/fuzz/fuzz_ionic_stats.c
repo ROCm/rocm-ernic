@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * libFuzzer harness for the ionic hardware statistics admin commands.
  *
@@ -38,12 +43,6 @@
  * status each one expects, so the oracle itself is tested on every run;
  * a failing seed aborts before any fuzzing starts.
  * With FUZZ_EMIT_SEEDS=1 it writes a seed corpus in the current directory.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <endian.h>

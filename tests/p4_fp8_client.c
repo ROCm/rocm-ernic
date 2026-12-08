@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Guest-side end-to-end test of the P4 fp8 reduction.
  *
@@ -24,12 +29,6 @@
  * without --p4-guest-scope), and 1 on any failure. Set $RDMA_DEVICE to
  * pin the device; a named-but-absent device is then a failure rather
  * than a skip, as in the other guest tests.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

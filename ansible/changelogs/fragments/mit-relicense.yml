@@ -1,0 +1,13 @@
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
+---
+trivial:
+  - >-
+    The collection's ``LICENSE`` says the rest of rocm-ernic is now MIT too,
+    apart from the files the repository's ``LICENSE.md`` lists, such as the
+    GPL QEMU-derived code in ``src/pvrdma/``, and that the patches in
+    ``files/patches/`` take the licenses of the files they modify. The
+    collection's files that carry a copyright notice all start with the
+    same one.

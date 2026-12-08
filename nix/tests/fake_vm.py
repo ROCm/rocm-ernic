@@ -1,8 +1,8 @@
-"""Controlled VM process for the packaged pair supervisor tests.
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
 
-Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
-SPDX-License-Identifier: MIT
-"""
+"""Controlled VM process for the packaged pair supervisor tests."""
 
 import os
 from pathlib import Path

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_devcmd.c — the guest's way in to the P4 engine
  *
@@ -7,9 +12,6 @@
  * before it is used, every address is checked against what the guest may
  * reach, every response buffer is cleared before it is filled, and an
  * operation the operator has not granted is refused before it is parsed.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <endian.h>

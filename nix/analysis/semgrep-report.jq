@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Validates semgrep's --json output (read with jq -s, so the input is an
 # array of the documents it printed) and prints the number of findings.
 # Fails on anything but one well-formed scan of at least one file whose

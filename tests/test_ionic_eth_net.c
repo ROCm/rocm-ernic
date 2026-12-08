@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the TAP backend's interface name check (ionic_eth_net.c).
  *
@@ -5,12 +10,6 @@
  * than cut short, because the shortened name may be another interface. The
  * check runs before /dev/net/tun is opened, so these rows don't depend on
  * the device or on privileges.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

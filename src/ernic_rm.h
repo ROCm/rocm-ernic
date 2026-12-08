@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * The RDMA core's resource manager, for the ionic admin queue
  *
@@ -7,9 +12,6 @@
  * RdmaBackendDev). rocm_ernic_compat.c implements them.
  *
  * Those that return int return 0 on success, -errno on failure.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef ERNIC_RM_H

@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Build and run one RDMA-Tutorial example: the server on VM1, the
 # client on VM2. Included by playbooks/tutorial-tests.yml once per
 # entry in tutorial_examples, as tutorial_example, and appends the

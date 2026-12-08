@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # prune-images.sh
 #
 # Deletes the versions of the CI images in GHCR that nothing needs any

@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Where the rocm-ernic driver, rdma-core provider and udev
 # rules come from.  Everything the other roles copy into a
 # guest is read from ``ernic_source_dir`` on the controller.

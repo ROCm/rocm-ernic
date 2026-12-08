@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Python dependencies for ernic-exporter.
 # Install into a venv:
 #   python3 -m venv /opt/ernic-exporter-venv

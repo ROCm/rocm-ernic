@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * An RDMA policy: a table keyed on the operation's opcode decides whether
  * an fp8 reduction happens and which one.  The arithmetic is an extern the
@@ -18,9 +23,6 @@
  *
  * --emit-externs is required: without it p4c refuses an extern it does
  * not already know.
- *
- * Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
- * SPDX-License-Identifier: MIT
  */
 
 #include <core.p4>

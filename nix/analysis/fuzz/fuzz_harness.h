@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Prototypes for the libFuzzer entry points the harnesses define.
  *
@@ -5,12 +10,6 @@
  * static, and without a visible declaration every harness trips
  * -Wmissing-prototypes under the project warning flags (the harnesses are
  * compiled by tests/nix/ as well as by nix/analysis/fuzz.nix).
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef FUZZ_HARNESS_H

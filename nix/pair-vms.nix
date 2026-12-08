@@ -1,5 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
 # SPDX-License-Identifier: MIT
+
 # The same supervisor serves real VMs and controlled subprocess fixtures.
 { pkgs, vm1, vm2, waitBoth ? false, shutdownTimeout ? "10s", pollSeconds ? "0.1" }:
 pkgs.writeShellApplication {

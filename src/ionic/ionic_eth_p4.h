@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_eth_p4.h — put the P4 engine on the emulated NIC's two ports
  *
@@ -14,9 +19,6 @@
  * filter is called from the doorbell path and the Rx filter from the
  * server's poll loop, both of which are already that thread.  No locking is
  * needed and no thread is started.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef IONIC_ETH_P4_H

@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # qemu-guest-agent lets the host query guest load over QMP
 # (guest-get-load) from ernicctl status, instead of falling
 # back to SSH.

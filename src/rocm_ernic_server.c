@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ROCm ERNIC (Emulated RDMA NIC) Device Server
  *
@@ -6,10 +11,6 @@
  *
  * This version integrates RDMA device logic through a compatibility
  * bridge layer.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- *
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <stdio.h>

@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """A function-level reset on one node of a two-node mesh, and a new connection.
 
 Two servers, a manager and a worker, each with a guest attached, connect
@@ -24,10 +28,6 @@ The worker is reset first, then the manager, which also runs the mesh.
 Both nodes are then held to a shutdown deadline, and to exiting with
 status 0, which is how a sanitizer report from a server process reaches
 this test.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import argparse

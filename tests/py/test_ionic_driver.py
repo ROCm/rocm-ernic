@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """Drive the emulated ionic device as the guest driver does, over the socket.
 
 The in-process harness (tests/ionic_harness.c) already covers the device
@@ -6,10 +10,6 @@ logic. What this adds is the rest of the path a VM uses: the vfio-user
 protocol, the server's own main loop, and real DMA through pages the
 server maps itself. A WQE here is fetched by vfu_sgl_get() from memory
 this process wrote, not from a fake.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import argparse

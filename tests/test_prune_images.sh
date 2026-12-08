@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # ci/images/prune-images.sh, against stand-ins for gh and for GHCR's
 # registry (curl): which versions of an image it keeps and deletes, that
 # it keeps whatever a kept version needs, and that it deletes nothing
 # when anything goes wrong first. Nothing is deleted from GHCR.
-#
-# Copyright (C) Advanced Micro Devices, Inc.
-# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Usage: test_prune_images.sh PRUNE_IMAGES_SH
 #

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_bar.h - the emulated ionic device's BAR layout
  *
@@ -5,12 +10,6 @@
  * doorbell pages.  The server sizes the BARs from this and serves the MSI-X
  * table; ionic_eth_emu.c serves the register window and the doorbells.
  * ionic_bar0_classify() says which of the two a BAR0 access goes to.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef IONIC_BAR_H

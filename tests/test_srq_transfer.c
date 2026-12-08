@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * test_srq_transfer -- move bytes through a shared receive queue.
  *
@@ -24,12 +29,6 @@
  *
  * Exits 0 on success, 77 when the device cannot do SRQ at all (the same skip
  * test_srq.c uses), and 1 on a validation failure.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <inttypes.h>

@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """Drive a real rocm-ernic process over its vfio-user socket.
 
 This is the protocol layer: what a VMM does before any device-specific
@@ -6,10 +10,6 @@ code runs, and what the server should do with a client that gets it
 wrong. Everything the guest controls here -- region indices, offsets and
 counts, DMA addresses and lengths, interrupt ranges -- is checked for
 being refused rather than truncated or trusted.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import argparse

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * s3_target.c — in-process S3-over-RDMA object store
  *
@@ -21,9 +26,6 @@
  * for tests and microbenchmarks, not a filesystem, and a flat array with
  * a linear scan keeps the whole module free of any dependency beyond
  * libc -- which is what lets the tests link it directly.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <arpa/inet.h>

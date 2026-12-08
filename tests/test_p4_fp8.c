@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for OCP FP8 E4M3 arithmetic.
  *
@@ -5,12 +10,6 @@
  * sampled: every encoding is decoded, and every encoding that is not a NaN
  * is required to survive a decode/encode round trip unchanged. A format
  * that loses a value in a round trip would corrupt data silently.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <math.h>

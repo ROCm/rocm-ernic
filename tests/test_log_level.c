@@ -1,5 +1,9 @@
-/*
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
  *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Unit tests for the log level in ernic_log.c, the reporters that print
  * through it, and its limit on how often a message is logged.
  *
@@ -28,12 +32,6 @@
  * whatever the level before the process aborts, and that lines logged by
  * several threads at once, to stdout and stderr sharing one file, each come
  * out whole.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

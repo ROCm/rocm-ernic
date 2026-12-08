@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """Drive the P4 match-action engine on the emulated wire, over the socket.
 
 The engine's own unit test covers it as a function: frames in, verdict out.
@@ -10,10 +14,6 @@ No program can be loaded yet, so the engine forwards every frame unchanged
 to the other port. With no TAP attached that forward fails, which is the
 only observable the engine has today; the counters come out of the server's
 shutdown statistics line.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import argparse

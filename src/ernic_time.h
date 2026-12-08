@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Monotonic time and sleeping.
  *
@@ -5,12 +10,6 @@
  * an NTP step or a change to the date doesn't move.  The wall clock is only
  * for timestamps something outside the process reads, such as an S3
  * object's Last-Modified.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef ERNIC_TIME_H

@@ -23,8 +23,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Files with different licenses
 
-This license covers the Ansible collection. The rest of the rocm-ernic
-repository mixes MIT and GPL code, including the emulator under `src/`,
-which is `GPL-2.0-or-later`; see `LICENSE.md` at the top of the repository.
+This license covers the Ansible collection, apart from the patches in
+`files/patches/`, which take the licenses of the Linux and rdma-core
+files they modify. The rest of the rocm-ernic repository is MIT too,
+apart from the files `LICENSE.md`, at the top of the repository, lists
+with their licenses: GPL code such as `src/pvrdma/`, and Apache-2.0
+test data and patches.
 
 The per-file SPDX header takes precedence for any file that contains one.

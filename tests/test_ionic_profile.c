@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the NIC profile loader (src/ionic/ionic_profile.c).
  *
@@ -10,12 +15,6 @@
  * The program is linked with --wrap=malloc,--wrap=realloc
  * (tests/CMakeLists.txt), so a check can fail any one allocation the loader
  * makes.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <errno.h>

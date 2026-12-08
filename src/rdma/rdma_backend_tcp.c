@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * RDMA Backend: TCP/IP Network - Multi-Node Support
  *
@@ -10,13 +15,6 @@
  * the tcp_*.c files beside it: tcp_wire.c (sockets and messages), tcp_conn.c
  * (connections and their threads), tcp_gid.c (which node owns each GID),
  * tcp_manager.c and tcp_worker.c (each role's part).
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- *
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include "rdma/rdma_backend_ops.h"

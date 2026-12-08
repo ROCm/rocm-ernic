@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Golden bytes of the compat NIC identity, captured from upstream develop
  * dd8918e before NIC profiles existed: the blocks the guest driver reads
@@ -15,12 +20,6 @@
  *   q_identity_qtypeN   Q_IDENTIFY data for qtypes 0..3
  *   port_info_published what PORT_INIT writes to the port_info DMA area
  *   lif_status          what LIF_INIT writes at lif_info + 256
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef IONIC_COMPAT_IDENTITY_H

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for the vfio-user socket's permission helpers (ernic_socket.c).
  *
@@ -14,12 +19,6 @@
  * calls ernic_socket.c makes (the linker's --wrap), which fail one call on
  * demand and pass every other to libc.  Nothing needs root or a group other
  * than the process's own.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <dirent.h>

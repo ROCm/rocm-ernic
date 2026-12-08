@@ -1,8 +1,8 @@
-"""Controlled server and command processes for the launcher Nix check.
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
 
-Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
-SPDX-License-Identifier: MIT
-"""
+"""Controlled server and command processes for the launcher Nix check."""
 
 import json
 import os

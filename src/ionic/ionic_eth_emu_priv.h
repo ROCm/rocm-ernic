@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_eth_emu_priv.h — ionic Ethernet emulator internals, for its unit tests
  *
@@ -7,9 +12,6 @@
  * ionic_eth_emu.c and its unit tests include this; the rest of the device
  * sees struct ionic_eth_emu only through the opaque declaration in
  * ionic_eth_emu.h.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef IONIC_ETH_EMU_PRIV_H

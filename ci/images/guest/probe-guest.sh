@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # probe-guest.sh
 #
 # Boots the guest being built, runs a script in it over SSH, powers it off

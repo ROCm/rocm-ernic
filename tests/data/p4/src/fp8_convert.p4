@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * An RDMA policy that converts: a table keyed on the operation's opcode
  * turns an ordinary RDMA write into an elementwise format conversion, and
@@ -30,9 +35,6 @@
  *
  * --emit-externs is required: without it p4c refuses an extern it does
  * not already know.
- *
- * Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
- * SPDX-License-Identifier: MIT
  */
 
 #include <core.p4>

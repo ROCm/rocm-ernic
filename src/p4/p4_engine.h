@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_engine.h — the programmable match-action stage on the emulated wire
  *
@@ -18,9 +23,6 @@
  * engine takes a frame and returns a verdict, so the whole thing runs under
  * CTest with no VM.  src/ionic/ionic_eth_p4.h and ionic_datapath_p4.h are
  * the parts that know about the emulated NIC.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef P4_ENGINE_H

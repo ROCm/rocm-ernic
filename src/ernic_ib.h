@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * InfiniBand QP types that the userspace verbs headers don't name.
  *
@@ -5,12 +10,6 @@
  * no QP type for them, but the guest's kernel creates a GSI QP on the
  * device. A QP type here is an enum ibv_qp_type or one of these, which take
  * the kernel's enum ib_qp_type numbers.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef ERNIC_IB_H

@@ -1,11 +1,13 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_datapath_nvmeof.h — attach the NVMe-oF target to the data path
  *
  * ionic_datapath_nvmeof.c implements these.  ionic_device.c calls them when
  * --backend names nvmeof; the rest of the device doesn't need them.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef IONIC_DATAPATH_NVMEOF_H

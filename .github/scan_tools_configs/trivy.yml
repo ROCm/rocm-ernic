@@ -1,6 +1,7 @@
-# Copyright Advanced Micro Devices, Inc.
-# SPDX-License-Identifier: MIT
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # trivy configuration
 # Reference: https://trivy.dev/latest/docs/references/configuration/config-file/
 # Local scan: trivy fs --config .github/scan_tools_configs/trivy.yml .

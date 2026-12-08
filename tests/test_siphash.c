@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Unit tests for SipHash-2-4 (ernic_siphash.h).
  *
@@ -7,12 +12,6 @@
  * partial block and inputs of up to seven whole blocks. Each message is
  * hashed from a heap buffer of exactly its length, so a sanitizer sees a
  * read past its end, and the empty one from NULL, which the API allows.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include <inttypes.h>

@@ -1,16 +1,14 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * RDMA Backend: Loopback
  *
  * Internal RDMA loopback backend for testing without hardware.  It hands out
  * the handles the resource manager records; the ionic data path moves the
  * data.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- *
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #include "rdma/rdma_backend_ops.h"

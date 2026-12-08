@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # pages-subdir.sh
 #
 # Prints PAGES_SUBDIR from ci/pages.env, the project's directory on the

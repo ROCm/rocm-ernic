@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Builds with ERNIC_USE_IWYU to check that include-what-you-use still
 # runs. IWYU's suggestions are advisory: they're listed in the job summary
 # and a warning annotation, but they don't fail the job. It fails only

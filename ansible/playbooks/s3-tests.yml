@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # S3-over-RDMA tests against the in-process object store
 # in the rocm-ernic server.
 #

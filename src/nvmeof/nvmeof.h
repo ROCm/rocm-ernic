@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * nvmeof.h — NVMe and NVMe over Fabrics wire definitions
  *
@@ -8,9 +13,6 @@
  * byte order, and the capsules arrive as byte buffers scattered out of
  * guest memory, so the accessors in byteorder.h are the only sanctioned
  * way to read them.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef NVMEOF_H

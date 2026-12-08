@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Deletes the versions of the CI images in GHCR that nothing needs any
 # more, with ci/images/prune-images.sh: old tags that neither this
 # branch's ci/guest-image.env nor develop's pins and that aren't among

@@ -1,5 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
 # SPDX-License-Identifier: MIT
+
 { pkgs }:
 let
   inherit (pkgs) lib;

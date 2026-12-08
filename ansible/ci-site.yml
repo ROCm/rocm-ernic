@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Master playbook for the CI VM lanes.
 #
 # site.yml is the developer-facing entry point: it

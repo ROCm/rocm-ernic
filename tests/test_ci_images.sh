@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # ci/images/image-tag.sh, ci/images/ensure-image.sh and
 # ci/images/guest/push.sh, on a copy of ci/images/ in a scratch git
 # repository: that the tag names exactly the files that define an image,
@@ -11,9 +14,6 @@
 #
 # Everything runs on the copy, so IMAGES_DIR needn't be in a git checkout,
 # as the nightly build's isn't. git and jq are needed.
-#
-# Copyright (C) Advanced Micro Devices, Inc.
-# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Usage: test_ci_images.sh IMAGES_DIR
 #

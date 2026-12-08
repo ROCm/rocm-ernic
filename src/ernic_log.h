@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ernic_log.h - the server's log
  *
@@ -12,12 +17,6 @@
  * where stdout and stderr are the same file, as with --log-file.  So a
  * message is one call, with no newline: a line built from several calls
  * can have another thread's line land in the middle of it.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
- *
- * This work is licensed under the terms of the GNU GPL, version 2 or later.
- * See the LICENSE_GPL.md file in the top-level directory.
  */
 
 #ifndef ERNIC_LOG_H

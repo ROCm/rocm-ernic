@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Builds with ERNIC_USE_CLANG_TIDY, which runs clang-tidy on each C file
 # as it's compiled, with the checks in .clang-tidy. Every finding is an
 # error, so the job fails if clang-tidy reports anything.

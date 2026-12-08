@@ -1,7 +1,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Push what the guest needs to build its driver: the kernel patches
 # and the two helper scripts.  The guest fetches the upstream ionic
 # sources itself, unless ernic_guest_ionic_fetch_on_controller is set.

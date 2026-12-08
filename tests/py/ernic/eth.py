@@ -1,3 +1,7 @@
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """The emulated ionic Ethernet data queues, as the guest driver drives them.
 
 Split out of :mod:`ernic.ionic` because it is a separate datapath: the
@@ -5,10 +9,6 @@ Ethernet Tx and Rx rings carry raw frames and have their own descriptor,
 completion and scatter-gather layouts, none of which the RDMA queues share.
 :class:`EthQueueMixin` is mixed into ``IonicDriver``, so the methods here
 are part of that driver's interface and reach the device through it.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import struct

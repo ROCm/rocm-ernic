@@ -38,7 +38,7 @@ stdenv.mkDerivation {
   '';
   meta = {
     description = "Make rocm-ernic's RDMA errors happen in a guest and check hw_counters";
-    license = lib.licenses.gpl2Plus;
+    license = lib.licenses.mit;
     mainProgram = "ernic-rdma-errors";
     platforms = lib.platforms.linux;
   };

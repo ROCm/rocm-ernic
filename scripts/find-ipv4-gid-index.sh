@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Print the index of the IPv4-mapped GID (::ffff:a.b.c.d) for ADDRESS on
 # port 1 of RDMA device DEVICE in this guest.  If the port has no such
 # GID, print its GID table to stderr and exit 1.

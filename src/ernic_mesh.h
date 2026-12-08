@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * The TCP mesh, for the ionic data path
  *
@@ -9,9 +14,6 @@
  * rocm_ernic_compat.h, so ionic_datapath.c does not have to pull in the
  * QEMU-derived headers.  rocm_ernic_compat.c implements them, and answers
  * for a backend with no mesh (loopback, none, nvmeof and s3) itself.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef ERNIC_MESH_H

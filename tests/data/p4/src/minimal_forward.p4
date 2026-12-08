@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * The smallest program that forwards: parse Ethernet, match on the
  * destination address, set the egress port.  It exists so the loader and
@@ -9,9 +14,6 @@
  *   build-p4c/bin/p4c-bm2-ss --std p4-16 -I build-p4c/p4include \
  *       -o tests/data/p4/minimal_forward.json \
  *       tests/data/p4/src/minimal_forward.p4
- *
- * Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
- * SPDX-License-Identifier: MIT
  */
 
 #include <core.p4>

@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * SipHash-2-4, a keyed hash for short inputs
  *
@@ -8,9 +13,6 @@
  * sequence number (RFC 6528), and what a plain hash doesn't give.  It is
  * not a message authentication code for long messages, nor a
  * replacement for a cryptographic hash.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef ERNIC_SIPHASH_H

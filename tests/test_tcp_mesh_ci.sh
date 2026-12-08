@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
+# SPDX-License-Identifier: MIT
+
 # CI test for TCP mesh registration: GID advertisement and the protocol
 # version gate. Drives real rocm-ernic processes over loopback TCP, so it
 # needs no VM and no RDMA device.

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
 # SPDX-License-Identifier: MIT
+
 # Exercise the actual harness initializer, including filesystem failures.
 set -euo pipefail
 binary=$(realpath "$1")

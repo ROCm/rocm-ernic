@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * ionic_device.h — the emulated ionic device, as one object
  *
@@ -10,9 +15,6 @@
  * count into, the vfio-user context, the socket and the main loop.
  *
  * Main loop thread only: the device DMAs into guest memory.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef IONIC_DEVICE_H

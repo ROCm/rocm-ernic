@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * Byte-order accessors for wire data held in byte buffers.
  *
@@ -7,9 +12,6 @@
  * alignment, whatever the host's byte order, so a field never has to be
  * memcpy()'d into a local and converted in place. Compilers turn each into a
  * single load or store, byte-swapped where needed.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef ERNIC_BYTEORDER_H

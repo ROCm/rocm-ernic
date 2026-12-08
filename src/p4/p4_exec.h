@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * p4_exec.h — running a loaded bmv2 program over one frame
  *
@@ -7,9 +12,6 @@
  * accepted.  What it does check on every packet is the frame -- lengths,
  * offsets and widths -- because the frame comes from the guest or the wire
  * and the program says nothing about how long it will be.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef P4_EXEC_H

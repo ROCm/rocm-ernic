@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # check.sh
 #
 # Checks a freshly built guest image before ci/images/ensure-image.sh

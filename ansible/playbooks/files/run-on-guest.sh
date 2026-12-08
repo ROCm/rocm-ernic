@@ -2,7 +2,7 @@
 # Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
 #
 # SPDX-License-Identifier: MIT
-#
+
 # Run a command on a guest over ssh, and try again if ssh fails before
 # the command starts, without ever starting it twice.
 #

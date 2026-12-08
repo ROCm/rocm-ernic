@@ -1,3 +1,8 @@
+/* Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 /*
  * nvmeof_cm.c — in-process IB Communication Manager responder
  *
@@ -13,9 +18,6 @@
  * the IP addresses it resolved, then the ULP's nvme_rdma_cm_req -- and
  * both are checked, because getting either wrong shows up in the guest as
  * a connect that hangs rather than one that fails.
- *
- * Copyright (C) Advanced Micro Devices, Inc.
- * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <stdint.h>

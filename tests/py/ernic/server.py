@@ -1,3 +1,7 @@
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
 """Starting, watching, and stopping rocm-ernic server processes.
 
 A test that drives servers rather than linking the device code has to be
@@ -12,10 +16,6 @@ careful about three things, and this is where that care lives:
   * The descriptors a server holds are evidence. A count that climbs
     across a churn loop is the socket leak; sockets left in CLOSE_WAIT
     name it exactly.
-
-Copyright (C) Advanced Micro Devices, Inc.
-
-SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import os
