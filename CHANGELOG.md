@@ -166,6 +166,18 @@
 
 ### Added
 
+* **The device can write another device's register, such as a doorbell.**
+  With QEMU's `vfio-user-pci.x-peer-mmio=on`, QEMU announces the other PCI
+  devices' BARs to the server as DMA windows with no file descriptor. A
+  write of one, two, four or eight naturally aligned bytes to such a
+  window is now sent to QEMU as a `VFIO_USER_DMA_WRITE` message, which
+  QEMU performs as an MMIO write, where it failed before because the
+  window can't be mapped. Reads and longer or unaligned writes to such a
+  window still fail, and guest RAM is reached as before. This needs a
+  QEMU with the `x-peer-mmio` series, which isn't upstream yet; without
+  it nothing changes. QEMU's vfio-user client doesn't implement
+  `twin_socket`, so such a write can collide with a command from QEMU on
+  the one socket and end the session.
 * **The Ansible collection is published as a GitHub release**, tagged
   `ernic-ansible-v<VERSION>`, with the built collection attached, when
   that tag is pushed. Install it with `ansible-galaxy collection install`

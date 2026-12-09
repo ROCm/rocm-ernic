@@ -202,7 +202,12 @@ the server:
   DMA read or write is then just ``memcpy``. The ionic front end
   also marks the pages it writes as dirty
   (``vfu_sgl_mark_dirty()``), which is what live migration
-  would need.
+  would need. One access goes by message instead: QEMU's
+  ``x-peer-mmio`` announces other devices' BARs without a file
+  descriptor, so there is nothing to map, and a register-width
+  write to one, such as a doorbell, is sent to QEMU as
+  ``VFIO_USER_DMA_WRITE`` (``vfu_sgl_write()``), which QEMU
+  performs as an MMIO write.
 - **Interrupts.** ``vfu_irq_trigger()`` signals an eventfd that
   QEMU turns into an MSI-X interrupt in the guest. The device
   has no INTx (see :doc:`ionic`).

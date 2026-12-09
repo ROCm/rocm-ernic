@@ -398,6 +398,90 @@ static void test_library_failures(void)
     check_all_put("a failed first half");
 }
 
+/*
+ * A window the client shared no file descriptor for, as another device's
+ * BAR is with QEMU's x-peer-mmio: a register store goes to the client as a
+ * message, and nothing else reaches it.
+ */
+static void test_unmappable_window(void)
+{
+    uint64_t bar = FAKE_VFU_GPA_BASE + ((uint64_t)REGION_SIZE * 300);
+    static const size_t widths[] = {1, 2, 4, 8};
+    uint8_t buf[REGION_SIZE];
+    uint8_t now[REGION_SIZE];
+    uint8_t zero[REGION_SIZE] = {0};
+    unsigned long msgs;
+
+    check(fake_vfu_write(g_vfu, bar, zero, sizeof(zero)) &&
+              fake_vfu_set_unmappable(g_vfu, bar, true),
+          "couldn't make a window unmappable");
+
+    /* Every register width, at an aligned offset, arrives as one message. */
+    for (size_t i = 0; i < sizeof(widths) / sizeof(widths[0]); i++) {
+        size_t w = widths[i];
+        uint64_t gpa = bar + (8 * (i + 1));
+
+        fill(buf, w, (uint8_t)(0x51 + i));
+        msgs = fake_vfu_msg_write_count(g_vfu);
+        check(ernic_dma_write(g_dma, g_vfu, gpa, buf, w) == 0,
+              "a register store to an unmappable window failed");
+        check(fake_vfu_msg_write_count(g_vfu) - msgs == 1,
+              "a register store wasn't one message");
+        check(fake_vfu_read(g_vfu, gpa, now, w) && memcmp(now, buf, w) == 0,
+              "a register store delivered the wrong bytes");
+        check_all_put("a register store");
+    }
+
+    /* Anything that isn't a register store stays a failure, unsent. */
+    fake_vfu_write(g_vfu, bar, zero, sizeof(zero));
+    fill(buf, sizeof(buf), 0x77);
+    msgs = fake_vfu_msg_write_count(g_vfu);
+    check(ernic_dma_write(g_dma, g_vfu, bar, buf, 16) == -EIO,
+          "a 16-byte write to an unmappable window didn't fail");
+    check(ernic_dma_write(g_dma, g_vfu, bar, buf, 3) == -EIO,
+          "a 3-byte write to an unmappable window didn't fail");
+    check(ernic_dma_write(g_dma, g_vfu, bar + 2, buf, 4) == -EIO,
+          "a misaligned write to an unmappable window didn't fail");
+    check(ernic_dma_read(g_dma, g_vfu, bar, buf, 4) == -EIO,
+          "a read of an unmappable window didn't fail");
+    check(fake_vfu_msg_write_count(g_vfu) == msgs,
+          "something other than a register store was sent as a message");
+    check(fake_vfu_read(g_vfu, bar, now, sizeof(now)) &&
+              memcmp(now, zero, sizeof(now)) == 0,
+          "a refused access changed the window");
+    check_all_put("a refused access to an unmappable window");
+
+    /* A store the client refuses is a failure and stores nothing. */
+    fake_vfu_fail_nth_msg_write(g_vfu, 1);
+    check(ernic_dma_write(g_dma, g_vfu, bar + 8, buf, 4) == -EIO,
+          "a store the client refused didn't fail");
+    check(fake_vfu_read(g_vfu, bar, now, sizeof(now)) &&
+              memcmp(now, zero, sizeof(now)) == 0,
+          "a store the client refused changed the window");
+
+    /* Without Bus Master Enable no message is sent either. */
+    fake_vfu_set_bus_master(g_vfu, false);
+    msgs = fake_vfu_msg_write_count(g_vfu);
+    check(ernic_dma_write(g_dma, g_vfu, bar + 8, buf, 4) == -EPERM,
+          "a register store without Bus Master Enable didn't fail");
+    check(fake_vfu_msg_write_count(g_vfu) == msgs,
+          "a register store was sent without Bus Master Enable");
+    fake_vfu_set_bus_master(g_vfu, true);
+
+    /* Mappable memory never goes by message, whatever the width. */
+    msgs = fake_vfu_msg_write_count(g_vfu);
+    round_trip(bar + REGION_SIZE + 8, 4, 0x33, "a 4-byte write to guest RAM");
+    check(fake_vfu_msg_write_count(g_vfu) == msgs,
+          "a write to mappable memory was sent as a message");
+
+    /* And the window is ordinary memory again once it can be mapped. */
+    check(fake_vfu_set_unmappable(g_vfu, bar, false),
+          "couldn't make the window mappable again");
+    round_trip(bar, 16, 0x21, "the window once mappable");
+    check(fake_vfu_msg_write_count(g_vfu) == msgs,
+          "a write to the window once mappable was sent as a message");
+}
+
 int main(void)
 {
     printf("Guest DMA unit tests\n");
@@ -419,6 +503,7 @@ int main(void)
     test_bus_master();
     test_power_state();
     test_library_failures();
+    test_unmappable_window();
 
     ernic_dma_destroy(g_dma);
     size_t leaked = fake_vfu_destroy(g_vfu);

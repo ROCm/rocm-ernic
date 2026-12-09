@@ -64,6 +64,13 @@ void ernic_dma_destroy(struct ernic_dma *dma);
  * ernic_dma_bus_master() says no, or -EIO if any of it isn't guest memory
  * the device may access that way. A failed read may have filled part of
  * @buf, and a failed write may have written part of the range.
+ *
+ * Guest memory is reached through its mapping. The one access that isn't
+ * is a write of one, two, four or eight naturally aligned bytes to a
+ * window the client shared no file descriptor for, another device's BAR
+ * under QEMU's x-peer-mmio: that register store is sent to the client as a
+ * VFIO_USER_DMA_WRITE message, and the client performs it. Any other
+ * access to such a window fails with -EIO.
  */
 int ernic_dma_read(struct ernic_dma *dma, vfu_ctx_t *vfu_ctx, uint64_t gpa,
                    void *buf, size_t len);

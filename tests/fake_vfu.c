@@ -39,6 +39,8 @@ struct dma_sg {
 
 struct vfu_ctx {
     uint8_t **regions;
+    /* Per region: the client shared no file descriptor for it */
+    bool *unmappable;
     size_t nregions;
     size_t region_size;
 
@@ -58,6 +60,11 @@ struct vfu_ctx {
     unsigned long get_calls;
     /* vfu_sgl_get() call that fails, counted like get_calls; 0 = none */
     unsigned long fail_get_at;
+
+    unsigned long msg_write_calls;
+    /* vfu_sgl_write() call that fails, counted like msg_write_calls; 0 =
+     * none */
+    unsigned long fail_msg_write_at;
 
     /* Entries got with vfu_sgl_get() and not yet put back */
     size_t mapped;
@@ -87,6 +94,12 @@ vfu_ctx_t *fake_vfu_create(size_t region_size, size_t nregions)
 
     ctx->regions = (uint8_t **)calloc(nregions, sizeof(*ctx->regions));
     if (!ctx->regions) {
+        free(ctx);
+        return NULL;
+    }
+    ctx->unmappable = calloc(nregions, sizeof(*ctx->unmappable));
+    if (!ctx->unmappable) {
+        free(ctx->regions);
         free(ctx);
         return NULL;
     }
@@ -123,6 +136,7 @@ size_t fake_vfu_destroy(vfu_ctx_t *ctx)
         free(ctx->regions[i]);
     }
     free((void *)ctx->regions);
+    free(ctx->unmappable);
     free(ctx);
     return leaked;
 }
@@ -259,6 +273,29 @@ void fake_vfu_fail_nth_get(vfu_ctx_t *ctx, unsigned long n)
     }
 }
 
+bool fake_vfu_set_unmappable(vfu_ctx_t *ctx, uint64_t gpa, bool on)
+{
+    uint64_t off;
+
+    if (!ctx || !gpa_offset(ctx, gpa, 1, &off)) {
+        return false;
+    }
+    ctx->unmappable[off / ctx->region_size] = on;
+    return true;
+}
+
+unsigned long fake_vfu_msg_write_count(const vfu_ctx_t *ctx)
+{
+    return ctx ? ctx->msg_write_calls : 0;
+}
+
+void fake_vfu_fail_nth_msg_write(vfu_ctx_t *ctx, unsigned long n)
+{
+    if (ctx) {
+        ctx->fail_msg_write_at = n ? ctx->msg_write_calls + n : 0;
+    }
+}
+
 size_t fake_vfu_mapped(const vfu_ctx_t *ctx)
 {
     return ctx ? ctx->mapped : 0;
@@ -372,6 +409,12 @@ int vfu_sgl_get(vfu_ctx_t *vfu_ctx, dma_sg_t *sgl, struct iovec *iov,
         }
     }
     for (size_t i = 0; i < cnt; i++) {
+        if (vfu_ctx->unmappable[sgl[i].region]) {
+            errno = EFAULT;
+            return -1;
+        }
+    }
+    for (size_t i = 0; i < cnt; i++) {
         iov[i].iov_base = vfu_ctx->regions[sgl[i].region] + sgl[i].offset;
         iov[i].iov_len = sgl[i].len;
     }
@@ -395,6 +438,33 @@ void vfu_sgl_put(vfu_ctx_t *vfu_ctx, dma_sg_t *sgl, struct iovec *iov,
         abort();
     }
     vfu_ctx->mapped -= cnt;
+}
+
+bool vfu_sg_is_mappable(vfu_ctx_t *vfu_ctx, dma_sg_t *sg)
+{
+    return sg->region < vfu_ctx->nregions && !vfu_ctx->unmappable[sg->region];
+}
+
+int vfu_sgl_write(vfu_ctx_t *vfu_ctx, dma_sg_t *sgl, size_t cnt, void *data,
+                  int flags)
+{
+    vfu_ctx->msg_write_calls++;
+    if (vfu_ctx->fail_msg_write_at &&
+        vfu_ctx->msg_write_calls == vfu_ctx->fail_msg_write_at) {
+        vfu_ctx->fail_msg_write_at = 0;
+        errno = EPROTO;
+        return -1;
+    }
+
+    /* One entry and no flags, as the real library requires */
+    if (flags != 0 || cnt != 1 || sgl->region >= vfu_ctx->nregions ||
+        sgl->offset > vfu_ctx->region_size ||
+        sgl->len > vfu_ctx->region_size - sgl->offset) {
+        errno = EINVAL;
+        return -1;
+    }
+    memcpy(vfu_ctx->regions[sgl->region] + sgl->offset, data, sgl->len);
+    return 0;
 }
 
 void vfu_sgl_mark_dirty(vfu_ctx_t *vfu_ctx, dma_sg_t *sgl, size_t cnt)

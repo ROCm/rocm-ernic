@@ -195,6 +195,26 @@ void vfu_sgl_mark_dirty(vfu_ctx_t *vfu_ctx, dma_sg_t *sgl, size_t cnt)
     (void)cnt;
 }
 
+/* All of this fake's guest memory can be mapped, so ernic_dma.c never sends
+ * a store as a message. */
+bool vfu_sg_is_mappable(vfu_ctx_t *vfu_ctx, dma_sg_t *sg)
+{
+    (void)vfu_ctx;
+    (void)sg;
+    return true;
+}
+
+int vfu_sgl_write(vfu_ctx_t *vfu_ctx, dma_sg_t *sgl, size_t cnt, void *data,
+                  int flags)
+{
+    (void)vfu_ctx;
+    (void)sgl;
+    (void)cnt;
+    (void)data;
+    (void)flags;
+    return -1;
+}
+
 /* ---- Test helpers ------------------------------------------------------ */
 
 static int failures;

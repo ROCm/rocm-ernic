@@ -59,6 +59,17 @@ void ernic_dma_destroy(struct ernic_dma *dma)
 /* dma_xfer_piece()'s answer for a piece that needs too many entries */
 #define DMA_PIECE_TOO_BIG 1
 
+/* The widest register a store is sent to the client for */
+#define DMA_REGISTER_MAX sizeof(uint64_t)
+
+/* Whether a write of @len bytes at @gpa has the shape of a register store:
+ * one, two, four or eight bytes, naturally aligned. */
+static bool dma_is_register_store(uint64_t gpa, size_t len)
+{
+    return len && len <= DMA_REGISTER_MAX && !(len & (len - 1)) &&
+           !(gpa & (len - 1));
+}
+
 /*
  * Copy one piece of a transfer, of a non-zero @len, through one list: @len
  * bytes at @off in the transfer's buffer, to or from @gpa. Returns 0,
@@ -90,6 +101,22 @@ static int dma_xfer_piece(struct ernic_dma *dma, vfu_ctx_t *vfu_ctx,
     }
 
     size_t nsg = (size_t)cnt;
+
+    /*
+     * A window the client announced without a file descriptor can't be
+     * mapped. With QEMU's x-peer-mmio that is another device's BAR, and a
+     * register store to it, a doorbell, goes to the client as a message,
+     * which the client performs as an MMIO write. Nothing else does: a
+     * longer or unaligned write isn't a register access, and a read of a
+     * register may have side effects.
+     */
+    if (write && nsg == 1 && dma_is_register_store(gpa, len) &&
+        !vfu_sg_is_mappable(vfu_ctx, dma->sg)) {
+        uint8_t reg[DMA_REGISTER_MAX];
+
+        memcpy(reg, wbuf + off, len);
+        return vfu_sgl_write(vfu_ctx, dma->sg, 1, reg, 0) == 0 ? 0 : -EIO;
+    }
 
     if (vfu_sgl_get(vfu_ctx, dma->sg, dma->iov, nsg, 0) < 0) {
         return -EIO;

@@ -2,11 +2,12 @@
  * fake_vfu.h — an in-process stand-in for the libvfio-user DMA and
  * interrupt calls the device code makes
  *
- * The ionic emulator reaches the guest through eight libvfio-user entry
- * points: dma_sg_size(), vfu_addr_to_sgl(), vfu_sgl_get(), vfu_sgl_put(),
- * vfu_sgl_mark_dirty(), vfu_irq_trigger(), vfu_log(), and
- * vfu_pci_get_config_space() for Bus Master Enable and the power state.
- * fake_vfu.c defines all eight, so a test that links it instead of
+ * The ionic emulator reaches the guest through ten libvfio-user entry
+ * points: dma_sg_size(), vfu_addr_to_sgl(), vfu_sg_is_mappable(),
+ * vfu_sgl_get(), vfu_sgl_put(), vfu_sgl_mark_dirty(), vfu_sgl_write(),
+ * vfu_irq_trigger(), vfu_log(), and vfu_pci_get_config_space() for Bus
+ * Master Enable and the power state.
+ * fake_vfu.c defines all ten, so a test that links it instead of
  * libvfio-user runs the real device code with no client, no socket and no
  * VM.
  *
@@ -93,6 +94,25 @@ void fake_vfu_fail_nth_map(vfu_ctx_t *ctx, unsigned long n);
  * fails. 0 cancels a pending failure.
  */
 void fake_vfu_fail_nth_get(vfu_ctx_t *ctx, unsigned long n);
+
+/*
+ * Make the region holding @gpa one the client shared no file descriptor
+ * for, or undo that: vfu_sg_is_mappable() says no for it and vfu_sgl_get()
+ * fails with EFAULT, as the real library does, and it is reached only by
+ * vfu_sgl_write(), which stores into the region as the client would into
+ * the device behind it. Returns false if @gpa isn't guest memory.
+ */
+bool fake_vfu_set_unmappable(vfu_ctx_t *ctx, uint64_t gpa, bool on);
+
+/* Calls to vfu_sgl_write() so far, failed ones included. */
+unsigned long fake_vfu_msg_write_count(const vfu_ctx_t *ctx);
+
+/*
+ * Make the @n'th call to vfu_sgl_write() from now fail with EPROTO, storing
+ * nothing, as when the client refuses the message; 1 is the next call.
+ * Only that one call fails. 0 cancels a pending failure.
+ */
+void fake_vfu_fail_nth_msg_write(vfu_ctx_t *ctx, unsigned long n);
 
 /* Scatter/gather entries currently got and not yet put back. */
 size_t fake_vfu_mapped(const vfu_ctx_t *ctx);
