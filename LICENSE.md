@@ -39,9 +39,7 @@ The emulator itself is `GPL-2.0-or-later` (see `LICENSE_GPL.md`):
   `nix/analysis/fuzz/`, which build against `src/`.
 
 * The files under `src/pvrdma/` were imported from the QEMU project
-  (`https://gitlab.com/qemu-project/qemu`). The VMware/Linux uAPI header
-  `src/pvrdma/vmw_pvrdma-abi.h` is instead dual `GPL-2.0` / `BSD-2-Clause`,
-  as stated in its header comment.
+  (`https://gitlab.com/qemu-project/qemu`).
 
 `third-party/` holds code from other projects, each under its own license,
 which is in its directory, along with a README giving its version and
