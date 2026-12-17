@@ -72,11 +72,6 @@ examples of [RDMA-Tutorial](https://github.com/jcxue/RDMA-Tutorial), which
 is `Apache-2.0`, and are `Apache-2.0` too. Each one says at its head which
 upstream commit it applies to and what it changes.
 
-`ansible/files/scripts/setup-ionic-dkms.sh` is MIT, but the `dkms.conf` it
-writes for the patched ionic drivers is `GPL-2.0`, like the drivers it
-builds. The
-`GPL-2.0` tag inside the script belongs to that generated file.
-
 The groupings above are a summary; the per-file notice is authoritative.
 Every `.c` and `.h` file outside `third-party/` carries an
 `SPDX-License-Identifier` tag. Some
