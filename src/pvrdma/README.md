@@ -18,13 +18,9 @@ far it is from upstream.
   through `RdmaBackendOps`.
 - `rdma_utils.h`: logging macros.
 - `pvrdma.h`: the device state, `PVRDMADev`, and its statistics.
-- `vmw_pvrdma-abi.h`: VMware's PVRDMA ABI header, from the Linux
-  `vmw_pvrdma` driver by way of QEMU. Only its work request and
-  completion layouts are used, to size the device's limits and to number
-  the per-QP statistics.
 
-Upstream, these lived in QEMU's `hw/rdma/`, `hw/rdma/vmw/`, and
-`include/standard-headers/rdma/`. Here they are all in one directory.
+Upstream, these lived in QEMU's `hw/rdma/` and `hw/rdma/vmw/`. Here they
+are all in one directory.
 
 ## Build
 
@@ -43,11 +39,9 @@ Upstream, these lived in QEMU's `hw/rdma/`, `hw/rdma/vmw/`, and
 
 ## Licenses
 
-The QEMU sources are `GPL-2.0-or-later`. The VMware header,
-`vmw_pvrdma-abi.h`, is
-`(GPL-2.0 WITH Linux-syscall-note) OR BSD-2-Clause`. Each file's SPDX
-tag is authoritative; see also [`LICENSE.md`](../../LICENSE.md). Keep
-each file's original copyright lines.
+The QEMU sources are `GPL-2.0-or-later`. Each file's SPDX tag is
+authoritative; see also [`LICENSE.md`](../../LICENSE.md). Keep each
+file's original copyright lines.
 
 ## History
 
@@ -65,20 +59,16 @@ VMware headers from QEMU's `include/standard-headers/`. It left out the
 device front end (`vmw/pvrdma_main.c`, `vmw/pvrdma_cmd.c`, and
 `vmw/pvrdma_dev_ring.c` and `.h`), `rdma.c`, and the tracing and build
 files. rocm-ernic's own front end in `src/ionic/`, the emulated ionic
-device, does that job. Nine of the 14 files are left: `rdma_utils.c`,
-`vmw/pvrdma_qp_ops.c` and `.h`, and two of the VMware headers were
+device, does that job. Eight of the 14 files are left: `rdma_utils.c`,
+`vmw/pvrdma_qp_ops.c` and `.h`, and all three VMware headers were
 deleted once nothing used them.
 
 #### Origins
 
-Three sources are mixed in these files:
+Two sources are mixed in these files:
 
 - **QEMU**, by Oracle and Red Hat (Yuval Shaia and Marcel Apfelbaum),
   under `GPL-2.0-or-later`: the eight files from `hw/rdma/`.
-- **VMware**, under `(GPL-2.0 WITH Linux-syscall-note) OR
-  BSD-2-Clause`: `vmw_pvrdma-abi.h`, which VMware wrote for
-  the Linux `vmw_pvrdma` driver and QEMU copied in with its
-  kernel-header import.
 - **rocm-ernic**: the changes described under
   [How far it is from upstream](#how-far-it-is-from-upstream), in nearly
   every file. The files still carry only the original copyright lines.
@@ -125,7 +115,6 @@ picture.
 | `rdma_rm.c`           |      812 |  829 |      714 |
 | `pvrdma.h`            |      144 |   85 |      147 |
 | `rdma_backend.h`      |      129 |   73 |      132 |
-| `vmw_pvrdma-abi.h`    |      310 |  190 |      130 |
 | `rdma_rm_defs.h`      |      146 |  109 |      101 |
 | The other 3 files     |          |      | 46 to 66 |
 
