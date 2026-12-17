@@ -1,0 +1,11 @@
+# Copyright (c) Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+
+---
+trivial:
+  - >-
+    The ``dkms.conf`` that ``setup-ionic-dkms.sh`` writes for the patched
+    ionic drivers no longer carries a ``GPL-2.0`` license tag. It is a
+    build recipe, not part of the drivers, and like the ``Kbuild`` written
+    beside it now carries no license notice.
